@@ -1,0 +1,91 @@
+{
+  "orders_processed": 11952,
+  "gateway_unique_orders": 12070,
+  "distinct_orders_audited": 12000,
+  "gateway_events_processed": 12070,
+  "bank_settlements_processed": 12232,
+  "split_settlements_resolved": 246,
+  "fuzzy_cross_midnight_resolved": 128,
+  "quarantined_rows": 0,
+  "truth_exceptions": 2634,
+  "detected_exceptions": 2634,
+  "true_positives": 2634,
+  "false_positives": 0,
+  "false_negatives": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1_score": 1.0,
+  "injected_leakage_inr": 1592482.05,
+  "detected_leakage_inr": 1592482.21,
+  "mdr_hike_expected_day": 61,
+  "mdr_hike_detected_day": 61,
+  "sla_stall_expected_day": 74,
+  "sla_stall_detected_day": 74,
+  "ingest_reconcile_seconds": 3.977,
+  "end_to_end_seconds": 5.075,
+  "per_category": {
+    "AMOUNT_MISMATCH": {
+      "truth": 65,
+      "detected": 65,
+      "tp": 65,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "DUPLICATE_CAPTURE": {
+      "truth": 70,
+      "detected": 70,
+      "tp": 70,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "FEE_SLIPPAGE": {
+      "truth": 1841,
+      "detected": 1841,
+      "tp": 1841,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "GHOST_CAPTURE": {
+      "truth": 89,
+      "detected": 89,
+      "tp": 89,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "ORPHAN_REFUND": {
+      "truth": 93,
+      "detected": 93,
+      "tp": 93,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "SLA_BREACH_T2": {
+      "truth": 392,
+      "detected": 392,
+      "tp": 392,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "UNSETTLED_CAPTURE": {
+      "truth": 84,
+      "detected": 84,
+      "tp": 84,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  }
+}
