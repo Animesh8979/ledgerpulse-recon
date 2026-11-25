@@ -1,6 +1,5 @@
 {
   "orders_processed": 11952,
-  "gateway_unique_orders": 12070,
   "distinct_orders_audited": 12000,
   "gateway_events_processed": 12070,
   "bank_settlements_processed": 12232,
@@ -15,14 +14,24 @@
   "precision": 1.0,
   "recall": 1.0,
   "f1_score": 1.0,
+  "blind_subset_eval": {
+    "total_payouts": 400,
+    "unique_matched": 334,
+    "ambiguous_collisions": 66,
+    "unresolved": 0,
+    "blind_precision": 1.0,
+    "blind_recall": 0.835,
+    "true_positives": 334,
+    "false_positives": 0
+  },
   "injected_leakage_inr": 1592482.05,
   "detected_leakage_inr": 1592482.21,
   "mdr_hike_expected_day": 61,
   "mdr_hike_detected_day": 61,
   "sla_stall_expected_day": 74,
   "sla_stall_detected_day": 74,
-  "ingest_reconcile_seconds": 3.977,
-  "end_to_end_seconds": 5.075,
+  "ingest_reconcile_seconds": 5.581,
+  "end_to_end_seconds": 6.942,
   "per_category": {
     "AMOUNT_MISMATCH": {
       "truth": 65,

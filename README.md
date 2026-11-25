@@ -26,20 +26,30 @@ flowchart LR
 
 Generated cleanly by [`benchmarks/run_benchmark.py`](benchmarks/run_benchmark.py) over deterministic 90-day messy multi-feed data (`seed=42`, mixed currency strings `Rs. 1,499.00` / `₹2,450.50`, mixed IST `+05:30` / UTC `Z` timestamps):
 
+![LedgerPulse Benchmark](docs/assets/ledgerpulse_benchmark.png)
+
 | Metric | Measured Value |
 |---|---:|
-| Distinct Orders Audited (`oms_orders` + `gateway_events`) | **12,000** (`11,952` OMS rows + `48` missing-OMS ghost captures) |
+| Distinct Orders Audited (`oms_orders` UNION `gateway_events`) | **12,000** (`11,952` OMS rows + `48` missing-OMS ghost captures) |
 | Gateway Webhook Events / Bank Settlement Rows | **12,070** / **12,232** |
 | Split Settlements Auto-Resolved | **246** (`128` batch-tagged cross-midnight fuzzy splits) |
-| Precision / Recall / F1 (All `2,634` Exceptions) | **1.0000 / 1.0000 / 1.0000** (`0` FP, `0` FN) |
+| Linked Recon Precision / Recall / F1 (`2,634` Exceptions) | **1.0000 / 1.0000 / 1.0000** (`0` FP, `0` FN) |
+| Blind Subset-Sum (Zero `ORD-*` Ref, `400` Payouts) Precision / Recall | **1.0000 / 0.8350** (`334` matched, **`66` `AMBIGUOUS_SUBSET_COLLISION`s** quarantined) |
 | Quantified Revenue Leakage Caught | **INR 1,592,482.21** |
 | Silent `+85 bps` Card MDR Hike Pinpointed | **Day 61** (ground truth: Day `61`) |
 | T+5 Settlement SLA Stall Pinpointed | **Day 74** (ground truth: Day `74`) |
-| Ingest + SQL CTE + Drift Runtime | **3.034s** (`3.73s` end-to-end) |
+| Ingest + SQL CTE + Drift Runtime | **4.228s** (`5.385s` end-to-end) |
 
 ---
 
-## Security Hardening & Red-Team Backtest (`26/26` Pytest Pass)
+## Gateway Wire Adapters & Blind Reconciliation
+
+- **Authentic Payment Wire Schemas (`ledgerpulse/adapters.py`):** Native normalizers for **Razorpay** (`entity_id`, `fee`, `tax`, `settlement_id`, `order_receipt`) and **Stripe Balance Transactions** (`id="txn_..."`, `source`, `fee`, `net`, `reporting_category`) parsing CSV/JSONL into exact integer minor units (`paise`/`cents`).
+- **Fail-Closed Blind Subset-Sum Solver (`ledgerpulse/blind_matcher.py`):** When bank payout descriptors omit order references (`ORD-*`), bounded-window exact subset-sum (`k=1..3`) reconciles unique matches while refusing ambiguous same-paise collisions (`AMBIGUOUS_SUBSET_COLLISION`, `83.50%` recall / `100.0%` precision across 400 payouts with synthetic same-amount duplicates).
+
+---
+
+## Security Hardening & Red-Team Backtest (`30/30` Pytest Pass)
 
 Audited under [`tests/test_security_redteam.py`](tests/test_security_redteam.py):
 

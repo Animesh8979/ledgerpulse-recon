@@ -2,15 +2,16 @@
 
 | Metric | Measured Value |
 |---|---:|
-| OMS Orders Reconciled | 11,952 |
+| Distinct Orders Reconciled | 12,000 |
 | Gateway Webhook Events | 12,070 |
 | Bank Settlement Rows | 12,232 |
 | Split Settlements Auto-Resolved | 246 (128 batch fuzzy splits) |
-| Precision / Recall / F1 | 1.0000 / 1.0000 / 1.0000 |
+| Linked Recon Precision / Recall / F1 | 1.0000 / 1.0000 / 1.0000 |
+| Blind Subset-Sum (No ORD Ref) Precision / Recall | 1.0000 / 0.8350 (66 collisions quarantined) |
 | Quantified Revenue Leakage | INR 1,592,482.21 |
 | Silent +85 bps MDR Hike Pinpointed | Day 61 (ground truth: Day 61) |
 | T+5 Settlement Stall Pinpointed | Day 74 (ground truth: Day 74) |
-| Ingest + SQL + Drift Runtime | 3.977s |
+| Ingest + SQL + Drift Runtime | 5.581s |
 
 ## Per-Category Accuracy
 | Category | Truth | Detected | Precision | Recall |

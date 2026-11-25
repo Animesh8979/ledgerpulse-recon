@@ -1,0 +1,3 @@
+id,source,type,amount,fee,net,currency,created,available_on,description,reporting_category
+txn_1Qx001,ch_1Qx001,charge,4900,172,4728,usd,1763460000,1763632800,ORD-8101 SaaS Starter,charge
+txn_1Qx002,ch_1Qx002,charge,12900,404,12496,usd,1763463600,1763632800,Monthly invoice payment,charge

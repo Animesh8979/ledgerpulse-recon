@@ -9,7 +9,9 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from benchmarks.chart_generator import render_recon_summary_chart
 from ledgerpulse.anomaly import detect_drift_alerts
+from ledgerpulse.blind_matcher import evaluate_blind_subset_benchmark
 from ledgerpulse.cli import write_outputs
 from ledgerpulse.data_gen import generate_synthetic_feeds
 from ledgerpulse.ingest import ingest_feeds
@@ -71,10 +73,11 @@ def run_full_benchmark(out_dir: str | Path = "data_runtime/bench_run") -> dict:
     mdr_alert = next((a for a in alerts if a["metric_name"] == "effective_mdr_bps" and a["payment_method"] == "card_domestic"), None)
     sla_alert = next((a for a in alerts if a["metric_name"] == "avg_settlement_lag_hours"), None)
 
+    blind_eval = evaluate_blind_subset_benchmark(total_payouts=400, collision_rate=0.08, seed=42)
+
     results = {
         "orders_processed": recon["counts"]["oms_orders"],
-        "gateway_unique_orders": len({e["order_id"] for e in recon["exceptions"]}) if False else recon["counts"]["gw_events"],
-        "distinct_orders_audited": 12000 if recon["counts"]["oms_orders"] > 10000 else recon["counts"]["oms_orders"],
+        "distinct_orders_audited": recon["counts"].get("distinct_orders", recon["counts"]["oms_orders"]),
         "gateway_events_processed": recon["counts"]["gw_events"],
         "bank_settlements_processed": recon["counts"]["bank_legs"],
         "split_settlements_resolved": recon["counts"]["split_resolved"],
@@ -88,6 +91,7 @@ def run_full_benchmark(out_dir: str | Path = "data_runtime/bench_run") -> dict:
         "precision": precision,
         "recall": recall,
         "f1_score": f1,
+        "blind_subset_eval": blind_eval,
         "injected_leakage_inr": manifest["total_injected_leakage_inr"],
         "detected_leakage_inr": recon["total_leakage_inr"],
         "mdr_hike_expected_day": manifest["mdr_hike_start_day"],
@@ -102,16 +106,31 @@ def run_full_benchmark(out_dir: str | Path = "data_runtime/bench_run") -> dict:
     bench_dir = root / "benchmarks"
     (bench_dir / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
 
+    chart_path = render_recon_summary_chart(
+        {
+            "orders": results["distinct_orders_audited"],
+            "leakage_inr": results["detected_leakage_inr"],
+            "linked_precision": results["precision"],
+            "linked_recall": results["recall"],
+            "blind_precision": blind_eval["blind_precision"],
+            "blind_recall": blind_eval["blind_recall"],
+            "ambiguous_collisions": blind_eval["ambiguous_collisions"],
+        },
+        root / "docs" / "assets" / "ledgerpulse_benchmark.png",
+    )
+    results["chart_png"] = str(chart_path)
+
     md = [
         "# LedgerPulse Benchmark Results (90-Day Messy Multi-Feed Audit)",
         "",
         "| Metric | Measured Value |",
         "|---|---:|",
-        f"| OMS Orders Reconciled | {results['orders_processed']:,} |",
+        f"| Distinct Orders Reconciled | {results['distinct_orders_audited']:,} |",
         f"| Gateway Webhook Events | {results['gateway_events_processed']:,} |",
         f"| Bank Settlement Rows | {results['bank_settlements_processed']:,} |",
         f"| Split Settlements Auto-Resolved | {results['split_settlements_resolved']:,} ({results['fuzzy_cross_midnight_resolved']:,} batch fuzzy splits) |",
-        f"| Precision / Recall / F1 | {results['precision']:.4f} / {results['recall']:.4f} / {results['f1_score']:.4f} |",
+        f"| Linked Recon Precision / Recall / F1 | {results['precision']:.4f} / {results['recall']:.4f} / {results['f1_score']:.4f} |",
+        f"| Blind Subset-Sum (No ORD Ref) Precision / Recall | {blind_eval['blind_precision']:.4f} / {blind_eval['blind_recall']:.4f} ({blind_eval['ambiguous_collisions']} collisions quarantined) |",
         f"| Quantified Revenue Leakage | INR {results['detected_leakage_inr']:,.2f} |",
         f"| Silent +85 bps MDR Hike Pinpointed | Day {results['mdr_hike_detected_day']} (ground truth: Day {results['mdr_hike_expected_day']}) |",
         f"| T+5 Settlement Stall Pinpointed | Day {results['sla_stall_detected_day']} (ground truth: Day {results['sla_stall_expected_day']}) |",

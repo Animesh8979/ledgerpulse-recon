@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import sqlite3
 from typing import Any
+
+from ledgerpulse.blind_matcher import match_blind_payout_batches
 
 _SQL_DIR = Path(__file__).resolve().parents[1] / "sql"
 _REF_ORDER_RE = re.compile(r"\bORD-\d{4,8}\b")
@@ -17,11 +20,15 @@ def apply_sql_views(conn: sqlite3.Connection) -> None:
         conn.executescript((_SQL_DIR / fname).read_text(encoding="utf-8"))
 
 
-def resolve_fuzzy_splits(conn: sqlite3.Connection) -> int:
+def resolve_fuzzy_splits(
+    conn: sqlite3.Connection,
+    blind_collisions_out: list[dict[str, Any]] | None = None,
+) -> int:
     """Resolve split bank payout legs lacking gateway_txn_id and exact order_id links.
 
-    Handles real-world bank batch descriptors where multi-leg payouts omit transaction IDs
-    and embed order tokens in `payout_leg_note` across IST/UTC midnight boundaries.
+    1) Uses explicit ORD-xxxx batch note matching where present (`NOTE_REF_SPLIT_SUM`).
+    2) Falls back to blind integer-paise subset-sum matching for orphan payouts lacking
+       any order reference (`BLIND_SUBSET_SUM`), quarantining collisions safely.
     """
     unmatched_txns = conn.execute(
         """
@@ -48,19 +55,25 @@ def resolve_fuzzy_splits(conn: sqlite3.Connection) -> int:
         return 0
 
     by_ref: dict[str, list[tuple[str, str, int, str, int, str]]] = defaultdict(list)
+    blind_legs: list[tuple[str, str, int, str, int, str]] = []
     for row in orphan_bank_legs:
         note = row[3] or ""
         m = _REF_ORDER_RE.search(note)
         if m:
             by_ref[m.group(0)].append(row)
+        else:
+            blind_legs.append(row)
 
     matched_inserts = []
+    still_unmatched = []
     for gw_txn_id, order_id, net_paise, evt_epoch in unmatched_txns:
         legs = by_ref.get(order_id, [])
         if not legs:
+            still_unmatched.append((gw_txn_id, order_id, net_paise, evt_epoch))
             continue
         valid_legs = [lg for lg in legs if (evt_epoch - 3600) <= lg[4] <= (evt_epoch + 10 * 86400)]
         if not valid_legs:
+            still_unmatched.append((gw_txn_id, order_id, net_paise, evt_epoch))
             continue
         sum_paise = sum(lg[2] for lg in valid_legs)
         if abs(sum_paise - net_paise) <= 100:
@@ -74,6 +87,63 @@ def resolve_fuzzy_splits(conn: sqlite3.Connection) -> int:
                 last_leg[5],
                 "NOTE_REF_SPLIT_SUM",
             ))
+        else:
+            still_unmatched.append((gw_txn_id, order_id, net_paise, evt_epoch))
+
+    # Stage 2b: blind integer-paise subset-sum fallback ONLY for orphan legs without ORD-* notes
+    if blind_legs and still_unmatched:
+        tx_by_oid = {
+            order_id: (gw_txn_id, order_id, net_paise, evt_epoch)
+            for gw_txn_id, order_id, net_paise, evt_epoch in still_unmatched
+        }
+        leg_by_id = {lg[0]: lg for lg in blind_legs}
+        open_caps = [
+            {
+                "order_id": oid,
+                "gateway_txn_id": gtid,
+                "net_paise": int(npaise),
+                "created_at": datetime.fromtimestamp(int(ep), tz=timezone.utc).isoformat(),
+            }
+            for gtid, oid, npaise, ep in still_unmatched
+        ]
+        blind_payouts = [
+            {
+                "payout_id": lg[0],
+                "net_paise": int(lg[2]),
+                "settled_at": datetime.fromtimestamp(int(lg[4]), tz=timezone.utc).isoformat(),
+            }
+            for lg in blind_legs
+        ]
+        blind_res = match_blind_payout_batches(open_caps, blind_payouts, window_hours=240.0, max_subset_size=3)
+        for mlink in blind_res["matched_links"]:
+            pid = mlink["payout_id"]
+            lg = leg_by_id.get(pid)
+            if not lg:
+                continue
+            for oid in mlink["order_ids"]:
+                if oid in tx_by_oid:
+                    gtid, _, npaise, _ = tx_by_oid[oid]
+                    matched_inserts.append((
+                        gtid,
+                        oid,
+                        pid,
+                        int(npaise),
+                        lg[4],
+                        lg[5],
+                        "BLIND_SUBSET_SUM",
+                    ))
+        if blind_collisions_out is not None:
+            for col in blind_res["collisions"]:
+                blind_collisions_out.append({
+                    "category": "AMBIGUOUS_SUBSET_COLLISION",
+                    "order_id": ",".join(col["candidate_subset_sets"][0]) if col.get("candidate_subset_sets") else col["payout_id"],
+                    "gateway_txn_id": col["payout_id"],
+                    "payment_method": "unknown_blind_payout",
+                    "event_date_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                    "exposure_paise": int(col["target_paise"]),
+                    "exposure_inr": round(int(col["target_paise"]) / 100.0, 2),
+                    "details": f"ambiguous subsets={col.get('candidate_subset_sets')}",
+                })
 
     if matched_inserts:
         conn.executemany(
@@ -87,7 +157,7 @@ def resolve_fuzzy_splits(conn: sqlite3.Connection) -> int:
 
 
 def run_reconciliation(db_path: str | Path) -> dict[str, Any]:
-    """Run full 2-stage reconciliation (SQL CTE views -> Fuzzy Split Solver -> Final Summary)."""
+    """Run full 2-stage reconciliation (SQL CTE views -> Fuzzy/Blind Split Solver -> Final Summary)."""
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     try:
@@ -97,11 +167,12 @@ def run_reconciliation(db_path: str | Path) -> dict[str, Any]:
         conn.execute("DELETE FROM recon_fuzzy_matches")
         apply_sql_views(conn)
 
-        # Stage 2: resolve batch-tagged split settlements in Python and commit
-        fuzzy_resolved = resolve_fuzzy_splits(conn)
+        # Stage 2: resolve batch-tagged & blind subset split settlements in Python and commit
+        blind_collisions: list[dict[str, Any]] = []
+        fuzzy_resolved = resolve_fuzzy_splits(conn, blind_collisions_out=blind_collisions)
 
         # Collect unified exception list
-        exceptions: list[dict[str, Any]] = []
+        exceptions: list[dict[str, Any]] = list(blind_collisions)
 
         three_way_exc = conn.execute(
             """
@@ -189,6 +260,7 @@ def run_reconciliation(db_path: str | Path) -> dict[str, Any]:
                 (SELECT COUNT(*) FROM stg_bank_settlements) AS bank_legs,
                 (SELECT COUNT(*) FROM stg_quarantine) AS quarantined,
                 (SELECT COUNT(*) FROM vw_three_way_recon WHERE recon_status = 'MATCHED_SPLIT') AS split_resolved,
+                (SELECT COUNT(*) FROM (SELECT order_id FROM stg_oms_orders UNION SELECT order_id FROM stg_gateway_events)) AS distinct_orders,
                 (SELECT COALESCE(SUM(gw_gross_paise), 0) FROM vw_three_way_recon) AS gross_paise
             """
         ).fetchone()

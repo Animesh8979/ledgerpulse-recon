@@ -1,0 +1,4 @@
+entity_id,type,debit,credit,amount,fee,tax,currency,settlement_id,order_receipt,order_id,method,created_at,settled_at
+pay_P1001,payment,0,249900,249900,4998,900,INR,setl_R001,ORD-9001,order_9001,upi,2026-11-18T10:15:00+05:30,2026-11-19T09:00:00+05:30
+pay_P1002,payment,0,150000,150000,3000,540,INR,setl_R001,ORD-9002,order_9002,card,2026-11-18T11:30:00+05:30,2026-11-19T09:00:00+05:30
+rfnd_R2001,refund,150000,0,150000,0,0,INR,setl_R002,ORD-9002,order_9002,card,2026-11-20T14:10:00+05:30,2026-11-21T09:00:00+05:30
