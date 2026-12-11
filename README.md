@@ -1,6 +1,6 @@
 # LedgerPulse: Three-Way Payment Gateway, OMS, and Bank Settlement Reconciliation Engine
 
-SaaS, D2C, and fintech operations teams frequently lose 0.8% to 2.4% of gross revenue silently when payment gateway webhooks, internal order tables (OMS), and bank payout reports drift out of sync. Standard dashboards miss these leaks because multi-leg payouts, IST/UTC midnight crossings, and unlogged silent MDR fee increases break naive row-to-row joins.
+This portfolio project traces simulated orders from capture to bank settlement. The dashboard shows which transactions need review, how much exposure they represent, and whether settlement delays or gateway fees changed over time.
 
 **LedgerPulse** ingests messy CSV and JSONL operational feeds into an integer-paise **SQLite WAL** warehouse, reconciles every transaction via **ANSI SQL CTE and window-function views** paired with a **Python split-settlement matcher**, and runs **Page-CUSUM and MAD outlier detectors** to pinpoint exact changepoint dates.
 
@@ -89,5 +89,7 @@ python ledgerpulse/cli.py reconcile --data-dir data_runtime/demo --db data_runti
 
 # 5. Launch FastAPI service and Streamlit cockpit
 uvicorn api.app:app --reload
-streamlit run dashboard/app.py
+python -m streamlit run dashboard/app.py
 ```
+
+The dashboard opens an existing warehouse as a read-only snapshot. Set `LEDGERPULSE_DB_PATH` to select a database, then use **Refresh snapshot** after new data arrives. With no configuration or default database, the dashboard generates a temporary simulated feed. Search the exception queue by order or transaction ID and download the full filtered selection. The CLI and dashboard share the same CSV cell protections.

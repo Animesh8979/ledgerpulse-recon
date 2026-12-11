@@ -5,12 +5,13 @@ import hashlib
 import hmac
 import math
 import re
+import unicodedata
 from typing import Any
 
 MAX_SAFE_PAISE = 10**13  # 100 billion INR cap per single record (prevents integer overflow abuse)
 MAX_UPLOAD_ROWS = 5000
 
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_PREFIXES = ("=", "+", "-", "@")
 _SIGNED_NUMBER_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
 
 
@@ -21,9 +22,10 @@ def sanitize_csv_cell(value: Any) -> str:
     s = str(value)
     if not s:
         return ""
-    if s[0] in _FORMULA_PREFIXES:
-        if _SIGNED_NUMBER_RE.match(s) and s[0] in ("-", "+"):
-            return s
+    if _SIGNED_NUMBER_RE.fullmatch(s):
+        return s
+    probe = unicodedata.normalize("NFKC", s).lstrip()
+    if s.startswith(("\t", "\r", "\n")) or probe.startswith(_FORMULA_PREFIXES):
         return "'" + s
     return s
 
