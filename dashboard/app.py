@@ -13,7 +13,9 @@ from dashboard.report import load_report
 from ledgerpulse.exports import write_exception_csv
 
 st.set_page_config(page_title="LedgerPulse | Reconciliation", layout="wide")
-st.title("Payment reconciliation")
+heading, actions = st.columns([4, 1])
+heading.title("Payment reconciliation")
+refresh = actions.button("Refresh snapshot")
 data_dir = Path(os.environ.get("LEDGERPULSE_DATA_DIR", "data_runtime/demo"))
 db_path = Path(os.environ.get("LEDGERPULSE_DB_PATH", str(data_dir / "ledgerpulse.db")))
 configured = bool(os.environ.get("LEDGERPULSE_DB_PATH") or os.environ.get("LEDGERPULSE_DATA_DIR"))
@@ -26,7 +28,6 @@ if source is None:
     st.caption("Simulated payments · 12,000 orders over 90 days")
 else:
     st.caption(f"Warehouse snapshot · {source.name}")
-refresh = st.sidebar.button("Refresh snapshot")
 if refresh or "report" not in st.session_state or st.session_state.get("source") != source:
     try:
         with st.spinner("Reconciling payments…"):
@@ -41,7 +42,9 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric("Distinct orders", f"{recon['counts']['distinct_orders']:,}")
 c2.metric("Resolved splits", f"{recon['counts']['split_resolved']:,}")
 c3.metric("Open exceptions", f"{recon['exceptions_total']:,}")
-c4.metric("Flagged exposure", f"₹{recon['total_leakage_inr']:,.2f}")
+exposure = recon["total_leakage_inr"]
+amount = f"₹{exposure:,.2f}" if exposure < 100_000 else f"₹{exposure / 100_000:,.2f} lakh"
+c4.metric("Flagged exposure", amount, help=f"Total exposure in this snapshot: ₹{exposure:,.2f}")
 
 queue, trends = st.tabs(["Exception queue", "Settlement trends"])
 with queue:
@@ -62,7 +65,15 @@ with queue:
         else:
             filtered = filtered.sort_values("exposure_paise", ascending=False, kind="stable")
             st.caption(f"Showing {min(500, len(filtered)):,} of {len(filtered):,} matches, highest exposure first.")
-            st.dataframe(filtered.head(500), use_container_width=True, hide_index=True)
+            st.dataframe(
+                filtered.head(500), use_container_width=True, hide_index=True,
+                column_order=("category", "order_id", "exposure_inr", "gateway_txn_id",
+                              "payment_method", "event_date_utc", "details"),
+                column_config={"category": "Exception", "order_id": "Order ID",
+                               "exposure_inr": st.column_config.NumberColumn("Exposure (₹)", format="%.2f"),
+                               "gateway_txn_id": "Gateway transaction", "payment_method": "Payment method",
+                               "event_date_utc": "Date (UTC)", "details": "Details"},
+            )
             buffer = StringIO(newline="")
             write_exception_csv(buffer, filtered.to_dict("records"))
             st.download_button("Download all matching rows", buffer.getvalue().encode("utf-8"),
