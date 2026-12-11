@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 from pathlib import Path
 import sys
@@ -13,18 +12,14 @@ from ledgerpulse.anomaly import detect_drift_alerts
 from ledgerpulse.data_gen import generate_synthetic_feeds
 from ledgerpulse.ingest import ingest_feeds
 from ledgerpulse.matcher import run_reconciliation
-from ledgerpulse.security import sanitize_csv_cell
+from ledgerpulse.exports import write_exception_csv
 
 
 def write_outputs(out_dir: Path, recon: dict, alerts: list[dict]) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     exc_csv = out_dir / "exceptions_queue.csv"
-    fieldnames = ["category", "order_id", "gateway_txn_id", "payment_method", "event_date_utc", "exposure_paise", "exposure_inr", "details"]
     with exc_csv.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=fieldnames)
-        w.writeheader()
-        for row in recon["exceptions"]:
-            w.writerow({k: sanitize_csv_cell(row.get(k)) for k in fieldnames})
+        write_exception_csv(fh, recon["exceptions"])
 
     summary_payload = {
         "counts": recon["counts"],
