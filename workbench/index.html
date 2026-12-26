@@ -11,10 +11,31 @@ section,aside,details{background:var(--paper);border:1px solid var(--line);borde
 aside{border-top:4px solid #23765b;overflow-wrap:anywhere}aside h2{font-size:28px}.entry{padding:10px 0;border-bottom:1px solid var(--line)}.flag{color:#8a340f;background:#ffebd9;padding:4px 7px;border-radius:4px;font-size:13px}.ok{background:#dfefe8;color:#214835}.why{margin:16px 0;padding:13px;background:#f4f1e7;border-left:3px solid #bf6b2f}textarea{width:100%;display:block;margin:7px 0;resize:vertical}aside select{width:100%;margin:14px 0}.hint{color:#4d6861;font-size:13px;margin:12px 0}footer{border-top:1px solid var(--line);padding:20px 0 38px}#error{color:#8c3007}.link{padding:0;border:none;background:none;text-decoration:underline}.neg{color:#a23b0b}
 @media(max-width:1100px){.work{grid-template-columns:100%}.summary{grid-template-columns:repeat(2,1fr)}.summary div{padding:16px}.summary strong{font-size:30px}td,th{padding:12px 10px}aside{scroll-margin:20px}}
 @media(max-width:600px){main{padding:22px 0}.summary{margin:20px 0 14px}.summary div{padding:12px 9px}.summary strong{font-size:clamp(16px,4.7vw,25px)}.summary small{font-size:10px}.summary span{font-size:12px}nav .flex{font-size:14px}.filters{padding:14px}td,th{font-size:13px;padding:10px 6px}td:nth-child(3),th:nth-child(3),td:nth-child(4),th:nth-child(4){display:none}.flag{font-size:11px}nav,.inputs{gap:7px}.inputs label{width:100%}td:last-child,th:last-child{text-align:left}.spread{gap:9px}.pager{font-size:12px}#search{width:100%}.filters select{width:100%}}
-</style>
+
+.signature{width:106px;height:34px;margin-bottom:10px;color:var(--ink)}
+.signature svg{width:100%;height:100%}
+@media(prefers-reduced-motion:no-preference){
+.signature path{stroke-dasharray:1;animation:pen 1.15s var(--lag) cubic-bezier(.18,.72,.18,1) both}
+@keyframes pen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes liftIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes extend{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes plotIn{from{transform:scale(.25);opacity:.15}to{transform:scale(1);opacity:1}}
+h1{animation:liftIn .69s .08s both}
+.top p,main>.spread:first-child p{animation:liftIn .55s .17s both}
+#results .big,#results h2,#trace .entry,.summary>div,.row,.why{animation:liftIn .45s cubic-bezier(.25,.7,.16,1) both}
+.track i{transform-origin:left;animation:extend .65s cubic-bezier(.24,.66,.21,1) both}
+#plot circle{transform-box:fill-box;transform-origin:center;animation:plotIn .44s both}
+#plot polyline{animation:liftIn .33s both}
+tr{transition:background .18s}
+button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(:disabled){transform:translateY(-1px)}button:active:not(:disabled){transform:scale(.97)}
+.summary>div:nth-of-type(2),.row:nth-of-type(2),#trace .entry:nth-of-type(2),#plot circle:nth-of-type(2){animation-delay:48ms}
+.summary>div:nth-of-type(3),.row:nth-of-type(3),#trace .entry:nth-of-type(3),#plot circle:nth-of-type(3){animation-delay:96ms}
+.summary>div:nth-of-type(4),.row:nth-of-type(4),#trace .entry:nth-of-type(4),#plot circle:nth-of-type(4){animation-delay:144ms}
+.summary>div:nth-of-type(5),.row:nth-of-type(5),#trace .entry:nth-of-type(5),#plot circle:nth-of-type(5){animation-delay:192ms}
+.summary>div:nth-of-type(6),.row:nth-of-type(6),#trace .entry:nth-of-type(6),#plot circle:nth-of-type(6){animation-delay:240ms}}</style>
 <header><nav><b><i class="mark"></i>LedgerPulse</b><div class="flex"><a href="benchmark.html">Benchmark</a><a href="https://github.com/Animesh8979/ledgerpulse-recon">Source</a><a href="https://animesh-shukla.dampchicory512.chatgpt.site/">Portfolio</a></div></nav></header>
 <main>
-<div class="spread"><div><small>Spice Route · simulated merchant</small><h1>Settlement desk</h1><p>Match store orders to captures and bank deposits. Select an order to trace the money and record a decision.</p></div>
+<div class="spread"><div><small>Spice Route · simulated merchant</small><div aria-hidden="true" class="signature"><svg viewBox="0 0 120 38" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.75"><path d="M5 8H37L49 18H115" pathLength="1" style="--lag:0s"/><path d="M5 18H49M5 28H37L49 18" pathLength="1" style="--lag:0.21s"/><path d="M95 10L104 19L116 5" pathLength="1" style="--lag:0.42s"/></svg></div><h1>Settlement desk</h1><p>Match store orders to captures and bank deposits. Select an order to trace the money and record a decision.</p></div>
 <div class="flex"><select id="batch" aria-label="Demo batch"><option value="day">Day · 48 orders</option><option value="month">Month · 720 orders</option></select><button class="solid" id="export">Export queue</button></div></div>
 <details><summary>Import CSV files or download examples</summary><p>Use the three templates below. Keep amounts in INR with up to two decimals, unique transaction references, and one order ID per row. Multiple bank rows can settle one order. Use positive amounts without commas, quotes or currency symbols. Refunds and unlinked payouts are outside this view.</p>
 <div class="inputs" id="inputs"></div><div class="flex"><button id="load" class="solid">Reconcile locally</button><button id="reset">Restore demo</button></div>
