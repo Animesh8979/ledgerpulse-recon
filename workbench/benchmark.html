@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LedgerPulse · Animesh Shukla</title>
+<style>
+*{box-sizing:border-box}body{--tint:#d2c5ff;--ink:#291853;background:#f6f5ee;color:#171714;margin:0;font:16px/1.52 Arial,sans-serif}
+header{background:var(--tint);color:var(--ink)}.wrap{width:min(1150px,90%);margin:auto}
+nav,footer,.flex,.legend,.row{display:flex;justify-content:space-between;align-items:center;gap:14px}
+nav,footer{padding:20px 0;flex-wrap:wrap;font-weight:bold}nav{border-bottom:1px solid}a{color:inherit;text-underline-offset:4px}
+nav b{font-size:23px;letter-spacing:-1px}.top{padding:42px 0;display:grid;grid-template-columns:1.2fr 1fr;align-items:end;gap:5vw}
+small,label,.legend{display:block;font:700 12px/1.45 'Courier New',monospace;text-transform:uppercase;letter-spacing:.09em}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(46px,5.5vw,86px);letter-spacing:-.065em;line-height:.97;margin-top:12px}p{max-width:54ch}header p{font-size:clamp(17px,1.4vw,22px)}
+main{padding:40px 0;display:grid;grid-template-columns:1.6fr 1fr;gap:4vw;align-items:start}
+h2{font-size:clamp(26px,2.4vw,39px);letter-spacing:-.04em;line-height:1.12}figure,aside{display:grid;gap:18px;min-width:0}
+aside{color:white;padding:30px;background:var(--ink);position:relative;overflow:hidden}
+aside small,.big{color:var(--tint)}aside>div+div{border-top:1px solid #ffffff5c;padding-top:18px}
+.big{font-size:clamp(44px,5.1vw,79px);letter-spacing:-.06em;line-height:1.12;display:block;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;cursor:pointer;background:none}select{padding:13px;border:1px solid;width:100%;display:block;background:#fffef9;font-weight:600;margin-top:7px}
+button{border:0;text-align:left;padding:10px 9px;width:100%}button:hover{background:#0001}button[aria-pressed=true]{background:var(--tint);color:var(--ink)}
+.row{border-top:1px solid #24242433;padding:11px 8px;font-variant-numeric:tabular-nums}.row>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.row strong{width:62px;text-align:right}.row small{letter-spacing:0;font-size:11px}
+.track{display:block;width:38%;background:#15151517;height:13px}.track i{background:var(--ink);display:block;height:100%}.double{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+svg{display:block;width:100%;height:auto}footer{border-top:1px solid;font-size:14px}figcaption{font-size:14px;color:#514f47}
+@media(max-width:760px){.top,main{grid-template-columns:100%;gap:24px}.top,main{padding:28px 0}.row{font-size:14px;gap:7px}.track{width:26%}nav b{font-size:19px}nav,footer{font-size:14px}aside{padding:22px}.double{gap:9px}}
+</style>
+<header><div class="wrap"><nav><b>LedgerPulse</b><a href="https://animesh-shukla.dampchicory512.chatgpt.site/">Animesh Shukla</a></nav><div class="top"><div><small>Settlement audit</small><h1>Where did payments drift?</h1></div><p>Inspect seven types of exceptions from a simulated 90-day reconciliation. Select a category to see its share of the workload.</p></div></div></header>
+<main class="wrap"><figure id="controls"></figure><aside id="results" aria-live="polite"></aside></main>
+<footer class="wrap"><a href="https://github.com/Animesh8979/ledgerpulse-recon">View code on GitHub</a><a href="https://github.com/Animesh8979/ledgerpulse-recon/blob/main/benchmarks/results.json">Inspect data</a><a href="./index.html">Settlement desk</a></footer>
+<script>
+const $=id=>document.getElementById(id)
+const view=$('controls'),card=$('results')
+const comma=n=>n.toLocaleString('en-US')
+const bar=n=>'<span class="track"><i style="width:'+n+'%"></i></span>'
+const select=(id,label,options)=>'<div><label for="'+id+'">'+label+'</label><select id="'+id+'">'+options.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></div>'
+const stat=(label,value,text)=>'<div><small>'+label+'</small><b class="big">'+value+'</b><p>'+text+'</p></div>'
+const data={
+  "orders_processed": 11952,
+  "distinct_orders_audited": 12000,
+  "gateway_events_processed": 12070,
+  "bank_settlements_processed": 12232,
+  "split_settlements_resolved": 246,
+  "fuzzy_cross_midnight_resolved": 128,
+  "quarantined_rows": 0,
+  "truth_exceptions": 2634,
+  "detected_exceptions": 2634,
+  "true_positives": 2634,
+  "false_positives": 0,
+  "false_negatives": 0,
+  "precision": 1,
+  "recall": 1,
+  "f1_score": 1,
+  "blind_subset_eval": {
+    "total_payouts": 400,
+    "unique_matched": 334,
+    "ambiguous_collisions": 66,
+    "unresolved": 0,
+    "blind_precision": 1,
+    "blind_recall": 0.835,
+    "true_positives": 334,
+    "false_positives": 0
+  },
+  "injected_leakage_inr": 1592482.05,
+  "detected_leakage_inr": 1592482.05,
+  "mdr_hike_expected_day": 61,
+  "mdr_hike_detected_day": 61,
+  "sla_stall_expected_day": 74,
+  "sla_stall_detected_day": 74,
+  "ingest_reconcile_seconds": 3.633,
+  "end_to_end_seconds": 4.263,
+  "per_category": {
+    "AMOUNT_MISMATCH": {
+      "truth": 65,
+      "detected": 65,
+      "tp": 65,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "DUPLICATE_CAPTURE": {
+      "truth": 70,
+      "detected": 70,
+      "tp": 70,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "FEE_SLIPPAGE": {
+      "truth": 1841,
+      "detected": 1841,
+      "tp": 1841,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "GHOST_CAPTURE": {
+      "truth": 89,
+      "detected": 89,
+      "tp": 89,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "ORPHAN_REFUND": {
+      "truth": 93,
+      "detected": 93,
+      "tp": 93,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "SLA_BREACH_T2": {
+      "truth": 392,
+      "detected": 392,
+      "tp": 392,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "UNSETTLED_CAPTURE": {
+      "truth": 84,
+      "detected": 84,
+      "tp": 84,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    }
+  }
+}
+
+ const labels=['Amount mismatch','Duplicate capture','Fee slippage','Missing order','Orphan refund','Late settlement','Unsettled payment']
+ const counts=['AMOUNT_MISMATCH','DUPLICATE_CAPTURE','FEE_SLIPPAGE','GHOST_CAPTURE','ORPHAN_REFUND','SLA_BREACH_T2','UNSETTLED_CAPTURE'].map(k=>data.per_category[k].detected)
+ const total=data.detected_exceptions
+ view.innerHTML='<h2>'+comma(total)+' exceptions</h2><small>12,000 simulated orders · 246 split settlements</small><div>'+labels.map((label,i)=>`<button class="row"><span>${label}</span>${bar(counts[i]*100/total)}<strong>${comma(counts[i])}</strong></button>`).join('')+'</div><figcaption>A 16-paise difference hid 14 incorrect payouts in the first run. A bank export was rounding amounts to tenths of a rupee. After preserving both decimal places, all 2,634 exception amounts matched the simulated records.</figcaption>'
+ const buttons=[...view.querySelectorAll('button')]
+ function choose(i){
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  const check=data.blind_subset_eval
+  card.innerHTML=stat(labels[i],(counts[i]*100/total).toFixed(1)+'%',`${comma(counts[i])} of ${comma(total)} exceptions. `+['Order and payment amounts disagree.','A payment was captured more than once.','The simulated processing fee increased on day 61.','A gateway capture has no matching order.','A refund has no linked capture.','Settlement moved to five days on day 74.','No settlement was recorded for the capture.'][i])+stat('Separate test · missing references',check.unique_matched+' / 400','Payouts matched uniquely. The remaining 66 had more than one possible combination of orders and went to review.')+'<div><small>Reconciled exposure · simulation</small><h2>₹'+data.detected_leakage_inr.toLocaleString("en-IN",{minimumFractionDigits:2})+'</h2></div>'
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>choose(i));choose(2)
+
+</script></html>

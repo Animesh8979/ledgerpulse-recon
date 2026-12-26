@@ -2,7 +2,21 @@
 
 **[Read the audit](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
-Select a category to inspect its count and share of flagged records. The seven categories come from [the benchmark output](benchmarks/results.json). The test found all 2,634 labeled exceptions. The original simulation was off by ₹0.16 across 14 short payouts. One INR export discarded the last decimal place. The generator now preserves every paisa, and [regression tests](tests/test_amount_parity.py) compare individual exception amounts, including duplicates, across two independent seeds. The main benchmark reconciles ₹15,92,482.05 exactly.
+## Run the interactive case study
+
+An analyst at the fictional merchant Spice Route needs to trace missing deposits. Select a daily or monthly batch, inspect the order, capture and bank references, and export review decisions. The server generates linked examples. The same rules run locally for the three CSV templates. Imports and notes stay in memory until export or reload. Only positive INR transactions with order IDs are supported in this view. The separate Python pipeline covers unlinked payouts and refunds.
+
+From the repository root with Node.js 20 or later, run
+
+```sh
+node workbench/server.mjs
+```
+
+Open [localhost:8080](http://127.0.0.1:8080). The UI and API share the same origin.
+
+## Project notes
+
+In the benchmark view, select a category to inspect its share of flagged records. The seven categories come from [the benchmark output](benchmarks/results.json). The test found all 2,634 labeled exceptions. The original simulation was off by ₹0.16 across 14 short payouts. One INR export discarded the last decimal place. The generator now preserves every paisa, and [regression tests](tests/test_amount_parity.py) compare individual exception amounts, including duplicates, across two independent seeds. The main benchmark reconciles ₹15,92,482.05 exactly.
 
 LedgerPulse checks whether the money a store expected to receive reached its bank account. It compares orders, gateway events and deposits using SQL and Python. Amounts are stored in paise and timestamps are converted to UTC so a payment crossing midnight can still match.
 
