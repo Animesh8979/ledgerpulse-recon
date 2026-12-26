@@ -1,5 +1,9 @@
 # LedgerPulse
 
+**[Read the audit](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
+
+Select a category to inspect its count and share of flagged records. The seven categories come from [the benchmark output](benchmarks/results.json). The test found all 2,634 labeled exceptions. The detected total exceeded the injected amount by ₹0.16, so matching every label did not reproduce the exact total.
+
 LedgerPulse checks whether the money a store expected to receive reached its bank account. It compares orders, gateway events and deposits using SQL and Python. Amounts are stored in paise and timestamps are converted to UTC so a payment crossing midnight can still match.
 
 ## What happens when an order reference is missing?
