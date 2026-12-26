@@ -8,10 +8,10 @@
 | Split Settlements Auto-Resolved | 246 (128 batch fuzzy splits) |
 | Linked Recon Precision / Recall / F1 | 1.0000 / 1.0000 / 1.0000 |
 | Blind Subset-Sum (No ORD Ref) Precision / Recall | 1.0000 / 0.8350 (66 collisions quarantined) |
-| Quantified Revenue Leakage | INR 1,592,482.21 |
+| Quantified Revenue Leakage | INR 1,592,482.05 |
 | Silent +85 bps MDR Hike Pinpointed | Day 61 (ground truth: Day 61) |
 | T+5 Settlement Stall Pinpointed | Day 74 (ground truth: Day 74) |
-| Ingest + SQL + Drift Runtime | 5.581s |
+| Ingest + SQL + Drift Runtime | 3.633s |
 
 ## Per-Category Accuracy
 | Category | Truth | Detected | Precision | Recall |

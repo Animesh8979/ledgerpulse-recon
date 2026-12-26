@@ -34,7 +34,10 @@ def _fmt_money_dirty(paise: int, rng: random.Random) -> str:
         return f"Rs. {rupees:,.2f}"
     if style == 2:
         return f"{rupees:.2f}"
-    return f"INR {rupees:.1f}"
+    # Dropping a trailing zero is safe. Rounding to tenths would change the payment.
+    whole, minor = divmod(abs(paise), 100)
+    sign = "-" if paise < 0 else ""
+    return f"INR {sign}{whole}.{minor:02d}".removesuffix("0")
 
 
 def _fmt_ts_dirty(dt_utc: datetime, rng: random.Random) -> str:
@@ -395,3 +398,4 @@ def generate_synthetic_feeds(
         "gateway_events_generated": len(gw_events),
         "bank_settlements_generated": len(bank_rows),
     }
+

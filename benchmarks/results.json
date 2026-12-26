@@ -25,13 +25,13 @@
     "false_positives": 0
   },
   "injected_leakage_inr": 1592482.05,
-  "detected_leakage_inr": 1592482.21,
+  "detected_leakage_inr": 1592482.05,
   "mdr_hike_expected_day": 61,
   "mdr_hike_detected_day": 61,
   "sla_stall_expected_day": 74,
   "sla_stall_detected_day": 74,
-  "ingest_reconcile_seconds": 5.581,
-  "end_to_end_seconds": 6.942,
+  "ingest_reconcile_seconds": 3.633,
+  "end_to_end_seconds": 4.263,
   "per_category": {
     "AMOUNT_MISMATCH": {
       "truth": 65,

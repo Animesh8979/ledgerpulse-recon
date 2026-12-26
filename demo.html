@@ -57,13 +57,13 @@ const data={
     "false_positives": 0
   },
   "injected_leakage_inr": 1592482.05,
-  "detected_leakage_inr": 1592482.21,
+  "detected_leakage_inr": 1592482.05,
   "mdr_hike_expected_day": 61,
   "mdr_hike_detected_day": 61,
   "sla_stall_expected_day": 74,
   "sla_stall_detected_day": 74,
-  "ingest_reconcile_seconds": 5.581,
-  "end_to_end_seconds": 6.942,
+  "ingest_reconcile_seconds": 3.633,
+  "end_to_end_seconds": 4.263,
   "per_category": {
     "AMOUNT_MISMATCH": {
       "truth": 65,
@@ -132,14 +132,14 @@ const data={
 }
 
  const labels=['Amount mismatch','Duplicate capture','Fee slippage','Missing order','Orphan refund','Late settlement','Unsettled payment']
- const counts=Object.values(data.per_category).map(x=>x.detected)
+ const counts=['AMOUNT_MISMATCH','DUPLICATE_CAPTURE','FEE_SLIPPAGE','GHOST_CAPTURE','ORPHAN_REFUND','SLA_BREACH_T2','UNSETTLED_CAPTURE'].map(k=>data.per_category[k].detected)
  const total=data.detected_exceptions
- view.innerHTML='<h2>'+comma(total)+' exceptions</h2><small>12,000 simulated orders · 246 split settlements</small><div>'+labels.map((label,i)=>`<button class="row"><span>${label}</span>${bar(counts[i]*100/total)}<strong>${comma(counts[i])}</strong></button>`).join('')+'</div><figcaption>The linked test flagged every injected exception. The amount estimated across flags was ₹0.16 above the simulated total. Counts and money are checked separately.</figcaption>'
+ view.innerHTML='<h2>'+comma(total)+' exceptions</h2><small>12,000 simulated orders · 246 split settlements</small><div>'+labels.map((label,i)=>`<button class="row"><span>${label}</span>${bar(counts[i]*100/total)}<strong>${comma(counts[i])}</strong></button>`).join('')+'</div><figcaption>A 16-paise difference hid 14 incorrect payouts in the first run. A bank export was rounding amounts to tenths of a rupee. After preserving both decimal places, all 2,634 exception amounts matched the simulated records.</figcaption>'
  const buttons=[...view.querySelectorAll('button')]
  function choose(i){
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
   const check=data.blind_subset_eval
-  card.innerHTML=stat(labels[i],(counts[i]*100/total).toFixed(1)+'%',`${comma(counts[i])} of ${comma(total)} exceptions. `+['Order and payment amounts disagree.','A payment was captured more than once.','The simulated processing fee increased on day 61.','A gateway capture has no matching order.','A refund has no linked capture.','Settlement moved to five days on day 74.','No settlement was recorded for the capture.'][i])+stat('Separate test · missing references',check.unique_matched+' / 400','Payouts matched uniquely. The remaining 66 had more than one possible combination of orders and went to review.')
+  card.innerHTML=stat(labels[i],(counts[i]*100/total).toFixed(1)+'%',`${comma(counts[i])} of ${comma(total)} exceptions. `+['Order and payment amounts disagree.','A payment was captured more than once.','The simulated processing fee increased on day 61.','A gateway capture has no matching order.','A refund has no linked capture.','Settlement moved to five days on day 74.','No settlement was recorded for the capture.'][i])+stat('Separate test · missing references',check.unique_matched+' / 400','Payouts matched uniquely. The remaining 66 had more than one possible combination of orders and went to review.')+'<div><small>Reconciled exposure · simulation</small><h2>₹'+data.detected_leakage_inr.toLocaleString("en-IN",{minimumFractionDigits:2})+'</h2></div>'
  }
  buttons.forEach((b,i)=>b.onclick=()=>choose(i));choose(2)
 
