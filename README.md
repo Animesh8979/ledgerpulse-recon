@@ -1,6 +1,18 @@
 # LedgerPulse
 
-**[Read the audit](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
+**[Audit a public block](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
+
+## Reconcile a confirmed transaction sample
+
+The [public ledger check](examples/chain.mjs) reads the latest Bitcoin block reported by mempool.space, with Blockstream as a fallback. It checks up to 24 transfers following the block reward. For each transfer it compares input value with outputs plus the reported miner fee in integer satoshis. Missing previous outputs, repeated IDs or inconsistent block references invalidate the sample.
+
+Run with Node.js 20 or later from the repository root.
+
+```sh
+node examples/chain.mjs
+```
+
+Each JSON row includes its transaction ID and the unexplained difference. This is an arithmetic check within a public API response. Use the merchant workflow below for independent order, gateway and bank records.
 
 ## Run the interactive case study
 
