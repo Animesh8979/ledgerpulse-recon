@@ -33,17 +33,104 @@ export function reconcile(input) {
       status:flags[0]||(g.bank.length>1?'Matched split':'Matched')}
   }).sort((a,b)=>Number(!!b.flags.length)-Number(!!a.flags.length)||Math.abs(b.gap)-Math.abs(a.gap)||a.id.localeCompare(b.id))
 }
+// Positive components reduce the cash received. Never infer a cause from
+// ambiguous or missing records, even when their combined gap happens to be zero.
+export function variance(row) {
+  const {orders, gateway, bank, order, paid, fee, net, received, gap} = row
+  if (orders.length !== 1 || gateway.length !== 1 || !bank.length) {
+    return {capture: null, fees: null, payout: null, unresolved: gap}
+  }
+  return {capture: order - paid, fees: fee - orders[0].fee, payout: net - received, unresolved: null}
+}
+
+export function closeReport(rows) {
+  const buckets = ['capture','fees','payout','unresolved'].map(key =>
+    ({key, count: 0, shortfall: 0, excess: 0, net: 0}))
+  const report = {due: 0, received: 0, shortfall: 0, excess: 0, net: 0, flagged: 0, balancedFlags: 0, buckets}
+  for (const row of rows) {
+    const parts = variance(row)
+    let total = 0
+    for (const bucket of buckets) {
+      const amount = parts[bucket.key]
+      if (amount === null || (amount === 0 && bucket.key !== 'unresolved')) continue
+      bucket.count++
+      bucket.shortfall += Math.max(0, amount)
+      bucket.excess += Math.max(0, -amount)
+      bucket.net += amount
+      total += amount
+    }
+    if (total !== row.gap || total !== row.expected - row.received) {
+      throw Error('Unbalanced settlement for ' + row.id)
+    }
+    report.due += row.expected
+    report.received += row.received
+    report.shortfall += Math.max(0, row.gap)
+    report.excess += Math.max(0, -row.gap)
+    report.net += total
+    if (row.flags.length) {
+      report.flagged++
+      if (!row.gap) report.balancedFlags++
+    }
+  }
+  return report
+}
+
+export function serializeCsv(records) {
+  return records.map(line => line.map(cell =>
+    '"' + String(cell).replaceAll('"','""') + '"').join(',')).join('\r\n')
+}
+
+function inr(n) {
+  return n === null ? '' : (n / 100).toFixed(2)
+}
+
+export function templateCsv(name, rows) {
+  const extra = name === 'bank' ? [] : ['fee_inr']
+  return serializeCsv([
+    ['order_id','reference','amount_inr',...extra],
+    ...rows.map(r => [r.id,r.ref,inr(r.amount),...extra.map(() => inr(r.fee))])
+  ])
+}
+
+export function reviewCsv(rows, reviews) {
+  const safe = text => /^\s*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text
+  const refs = items => items.map(item => item.ref).join(' | ')
+  return serializeCsv([
+    ['order_id','due_inr','gateway_net_inr','bank_inr','gap_inr','flags','decision','note',
+      'capture_gap_inr','fee_gap_inr','payout_gap_inr','unresolved_gap_inr',
+      'order_refs','gateway_refs','bank_refs'],
+    ...rows.map(r => {
+      const {capture,fees,payout,unresolved} = variance(r)
+      const review = reviews.get(r.id)
+      return [r.id,inr(r.expected),inr(r.net),inr(r.received),inr(r.gap),
+        r.flags.join(' | '),review?.action || r.status,safe(review?.note || ''),
+        inr(capture),inr(fees),inr(payout),inr(unresolved),
+        refs(r.orders),refs(r.gateway),refs(r.bank)]
+    })
+  ])
+}
+
 export function parseFile(text,source){
+  if (!['orders','gateway','bank'].includes(source)) throw Error('Unknown settlement source.')
   const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/)
+  // The templates quote all cells. No field in this fixed schema admits
+  // embedded commas, double quotes or newlines, so reject instead of guessing.
+  const fields=(line,n)=>line.split(',').map(raw=>{
+    const cell=raw.trim()
+    if(!cell.includes('"'))return cell
+    if(!/^"[^"]*"$/.test(cell))throw Error(source+' line '+n+': malformed quoted field.')
+    return cell.slice(1,-1)
+  })
   const header='order_id,reference,amount_inr'+(source==='bank'?'':',fee_inr')
-  if(lines.shift().trim()!==header||!lines.length)throw Error(source+': expected '+header+' followed by records.')
+  if(fields(lines.shift(),1).join(',')!==header||!lines.length)throw Error(source+': expected '+header+' followed by records.')
+  if(lines.length>20000)throw Error(source+': use up to 20,000 rows per file.')
   const money=(v,n)=>{
     if(!/^\d{1,9}(\.\d{1,2})?$/.test(v))throw Error(source+' line '+n+': use a positive amount with at most two decimals.')
     const [whole,fraction='']=v.split('.')
     return Number(whole)*100+Number(fraction.padEnd(2,'0'))
   }
   return lines.map((line,i)=>{
-    const parts=line.split(',').map(x=>x.trim())
+    const parts=fields(line,i+2)
     if(parts.length!==(source==='bank'?3:4))throw Error(source+' line '+(i+2)+': incorrect column count.')
     const [id,ref,amount,fee='0']=parts
     return {id,ref,amount:money(amount,i+2),fee:money(fee,i+2)}
@@ -58,11 +145,14 @@ export default function run(q){
     const add=(source,ref,amount,fee=0)=>input[source].push({id,ref:ref+i,amount,fee})
     if(k!==4)add('orders','O',amount,fee)
     if(k===7)continue
-    const charged=k===2?fee+1135:fee
-    add('gateway','G',amount,charged)
+    // In every second group, a ₹24 overcapture and excess fee cancel out.
+    // Bank cash still ties, but the customer and fee records need review.
+    const offset=i%48===26?2400:0
+    const charged=offset?fee+offset:k===2?fee+1135:fee
+    add('gateway','G',amount+offset,charged)
     if(k===3)add('gateway','X',amount,fee)
     if(k===6)continue
-    const due=amount-charged
+    const due=amount+offset-charged
     if(k===5||k===9){add('bank','A',Math.floor(due/2));add('bank','B',Math.ceil(due/2))}
     else add('bank','P',k===1?due-3500:k===3?due*2:due)
   }
