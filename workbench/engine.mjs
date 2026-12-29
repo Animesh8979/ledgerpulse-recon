@@ -136,6 +136,27 @@ export function parseFile(text,source){
     return {id,ref,amount:money(amount,i+2),fee:money(fee,i+2)}
   })
 }
+// This fragment contains only the simulated gross total. Rebuild all postings
+// locally, keeping the fee example separate from an order's payment method.
+export function checkoutCase(fragment, mode='split') {
+  const m = /^#spice-([1-9]\d{2,4})$/.exec(fragment)
+  if (!m || Number(m[1]) < 215 || Number(m[1]) > 47400 ||
+      !['split','higher-fee','missing','offset'].includes(mode)) throw Error('Invalid demo settlement.')
+  const amount = Number(m[1]) * 100
+  const id = 'SR-DEMO-' + m[1]
+  const fee = Number(m[1]) * 2
+  const added = mode === 'higher-fee' || mode === 'offset' ? 1250 : 0
+  const net = amount - fee - added
+  const first = Math.floor(net / 2)
+  const input = {
+    orders:[{id,ref:'ORDER-1',amount,fee}],
+    gateway:[{id,ref:'CAPTURE-1',amount,fee:fee+added}],
+    bank:[{id,ref:'BANK-1',amount:first,fee:0}]
+  }
+  if (mode !== 'missing') input.bank.push({id,ref:'BANK-2',amount:net-first+(mode==='offset'?added:0),fee:0})
+  return {input,rows:reconcile(input)}
+}
+
 export default function run(q){
   const input={orders:[],gateway:[],bank:[]}
   const size=q.get('batch')==='month'?720:48

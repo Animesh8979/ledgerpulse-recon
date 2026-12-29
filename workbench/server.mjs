@@ -4,11 +4,14 @@ import run from './engine.mjs'
 
 const dir = new URL('./', import.meta.url)
 const catalog = null
-const pages = new Set(['index.html','engine.mjs','benchmark.html'])
+import {fxService} from './fx-service.mjs'
+const fx = fxService()
+const pages = new Set(['index.html','engine.mjs','benchmark.html','fx.html','forex.mjs','settlement-fx.mjs','desk.mjs'])
 http.createServer((req,res)=>{
   const url = new URL(req.url, 'http://localhost')
   res.setHeader('X-Content-Type-Options','nosniff')
   if(req.method !== 'GET')return res.writeHead(405).end()
+  if(url.pathname==='/api/fx') return fx(res)
   if(url.pathname==='/api/ledgerpulse'){
     res.setHeader('Content-Type','application/json')
     try{

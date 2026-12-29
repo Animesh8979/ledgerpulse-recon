@@ -47,7 +47,7 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 .summary>div:nth-of-type(4),.row:nth-of-type(4),#trace .entry:nth-of-type(4),#plot circle:nth-of-type(4){animation-delay:144ms}
 .summary>div:nth-of-type(5),.row:nth-of-type(5),#trace .entry:nth-of-type(5),#plot circle:nth-of-type(5){animation-delay:192ms}
 .summary>div:nth-of-type(6),.row:nth-of-type(6),#trace .entry:nth-of-type(6),#plot circle:nth-of-type(6){animation-delay:240ms}}</style>
-<header><nav><b><i class="mark"></i>LedgerPulse</b><div class="flex"><a href="benchmark.html">Benchmark</a><a href="https://github.com/Animesh8979/ledgerpulse-recon">Source</a><a href="https://animesh-shukla.dampchicory512.chatgpt.site/">Portfolio</a></div></nav></header>
+<header><nav><b><i class="mark"></i>LedgerPulse</b><div class="flex"><a href="fx.html">FX payouts</a><a href="benchmark.html">Benchmark</a><a href="https://github.com/Animesh8979/ledgerpulse-recon">Source</a><a href="https://animesh-shukla.dampchicory512.chatgpt.site/">Portfolio</a></div></nav></header>
 <main>
 <div class="spread"><div><small>Spice Route · simulated merchant</small><div aria-hidden="true" class="signature"><svg viewBox="0 0 120 38" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.75"><path d="M5 8H37L49 18H115" pathLength="1" style="--lag:0s"/><path d="M5 18H49M5 28H37L49 18" pathLength="1" style="--lag:0.21s"/><path d="M95 10L104 19L116 5" pathLength="1" style="--lag:0.42s"/></svg></div><h1>Settlement desk</h1><p>Match store orders to captures and bank deposits. Select an order to trace the money and record a decision.</p></div>
 <div class="flex"><select id="batch" aria-label="Demo batch"><option value="day">Day · 48 orders</option><option value="month">Month · 720 orders</option></select><button class="solid" id="export">Export queue</button></div></div>
@@ -55,6 +55,12 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 <div class="inputs" id="inputs"></div><div class="flex"><button id="load" class="solid">Reconcile locally</button><button id="reset">Restore demo</button></div>
 <p class="hint">Your files stay in this tab. Use up to 2 MB and 20,000 records per file. Export notes before changing batches or reloading. Nothing is sent to a bank.</p></details>
 <p role="alert" id="error"></p><p id="notice" role="status">Loading the settlement run…</p>
+<section id="shopCase" hidden style="background:#fffefa;border:1px solid #acbcb0;padding:18px;margin:20px 0;border-radius:8px">
+<div class="spread"><h2>From checkout to bank</h2>
+<label>Simulate <select id="scenario"><option value="split">Two matched deposits</option><option value="higher-fee">Extra ₹12.50 fee</option><option value="missing">Second deposit delayed</option><option value="offset">Hidden offset of ₹12.50</option></select></label></div>
+<p id="shopNote" role="status"></p>
+<p class="hint">Illustrative fee of 2%. Only the demo total is carried over. Download the three CSVs below to reproduce the result.</p>
+</section>
 <div class="summary" id="summary"></div>
 <section class="bridge" aria-labelledby="bridge-title" hidden id="bridge">
 <div class="spread"><h2 id="bridge-title">What explains the gap?</h2><strong id="netGap"></strong></div>
@@ -69,7 +75,7 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 <p class="hint">Gap = expected cash after contracted fees minus bank deposits. Positive values mean less cash arrived. Excess deposits are kept separate. Flagged rows are signals to investigate, not booked losses.</p></main>
 <footer><b>LedgerPulse · Animesh Shukla</b><a href="benchmark.html">See the 12,000-order benchmark</a></footer>
 <script type="module">
-import {reconcile,parseFile,variance,closeReport,templateCsv,reviewCsv} from './engine.mjs'
+import {reconcile,parseFile,variance,closeReport,templateCsv,reviewCsv,checkoutCase} from './engine.mjs'
 
 const $=id=>document.getElementById(id)
 const sources=['orders','gateway','bank']
@@ -86,6 +92,7 @@ function save(name,csv){
 }
 function clearOK(){return !dirty||confirm('Replace this batch? Any unexported reviews will be lost.')}
 function change(next,text){
+ $('shopCase').hidden=true
  const report=closeReport(next)
  rows=next;reviews.clear();dirty=false;page=0;current=null;cause=null
  renderBridge(report)
@@ -200,6 +207,28 @@ $('filter').onchange=()=>{if(['matched','all'].includes($('filter').value))cause
 $('search').oninput=()=>{page=0;draw()}
 $('reset').onclick=$('batch').onchange=()=>{if(clearOK())load()}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
-load()
+const checkout = location.hash
+let activeMode = 'split'
+function traceCheckout() {
+ const mode=$('scenario').value
+ if(!clearOK()){ $('scenario').value=activeMode; return }
+ const data=checkoutCase(checkout,mode)
+ request++
+ activeMode=mode
+ demo=data.input
+ change(data.rows,'Spice Route · simulated payout · one order')
+ $('shopCase').hidden=false
+ const explanations={
+  split:'Two deposits add up to the expected net amount.',
+  'higher-fee':'The gateway charged ₹12.50 above the agreed fee. Both deposits match the gateway net.',
+  missing:'One deposit has arrived. Compare the bank credit with the captured amount after fees.',
+  offset:'The bank credited ₹12.50 extra, hiding a ₹12.50 fee overcharge. The final gap is zero. Both postings still need review.'
+ }
+ $('shopNote').textContent='Checkout total ₹'+(data.rows[0].order/100).toLocaleString('en-IN')+'. '+explanations[mode]
+}
+$('scenario').onchange=traceCheckout
+if(checkout.startsWith('#spice-')){
+ try { traceCheckout() } catch { load(); $('shopCase').hidden=true }
+}else load()
 
 </script></html>

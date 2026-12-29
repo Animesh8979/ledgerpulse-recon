@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cross-border payouts · LedgerPulse</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#f5f5ef;color:#172f2b;font:16px/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#092d28;color:#fff}a{color:inherit;text-underline-offset:.22em}
+nav,main{width:min(92%,1240px);margin:auto}nav,nav span,.head,.tools,.line{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav,.head,.line{justify-content:space-between}nav{padding:16px 0}nav b{color:#b2f7cb;font-size:23px;letter-spacing:-.04em}nav a{font-size:15px}
+.head{padding:clamp(24px,4vw,52px) 0 26px}.head>div:first-child{flex:1 1 480px}
+p,h1,h2,figure{margin:0}h1{font-size:clamp(38px,5.2vw,78px);letter-spacing:-.065em;line-height:1.02;margin:10px 0 18px}
+h2{font-size:23px;letter-spacing:-.04em}.head p{max-width:56ch}
+small,th,.micro {font:700 12px/1.35 ui-monospace,monospace;letter-spacing:.055em;text-transform:uppercase;color:#456a5b}
+figure{flex:1 1 288px;max-width:390px}svg{display:block;width:100%;height:76px;overflow:visible;margin:8px 0}
+#rate{font-size:29px;font-weight:bold;letter-spacing:-.055em}figcaption, #info,.note,footer{font-size:14px;color:#455e56}
+#info{padding:12px 0;border-top:1px solid #acbcb0}
+button,input,textarea{min-height:40px;padding:9px 12px;border-radius:5px;border:1px solid #93aa9e;background:#fffefa;color:inherit;font:inherit;max-width:100%}
+button{font-weight:bold;cursor:pointer}button:enabled:hover{background:#c3f7d8;color:#103d35}button:active{transform:translateY(1px)}
+button:disabled{opacity:.6;cursor:default}button.primary{background:#103d35;color:white;border-color:#103d35}
+:focus-visible{outline:3px solid #2476b7;outline-offset:3px}
+.summary{background:#103d35;color:white;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:10px;overflow:hidden}
+.summary div{padding:clamp(14px,2vw,26px);border:1px solid #ffffff12}.summary small{color:#b2f7cb}
+.summary strong{display:block;font-size:clamp(21px,2.3vw,38px);letter-spacing:-.05em;overflow-wrap:anywhere;margin-top:.3em}
+section{margin:24px 0}.panel{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.1fr);gap:28px;background:#fffefa;border:1px solid #ccd6cf;padding:24px;border-radius:10px}
+.tools{gap:9px}.note{margin:8px 0 14px}input[type=number]{width:94px}label{font-weight:bold;font-size:14px}
+textarea{width:100%;display:block;resize:vertical;white-space:pre;font:14px/1.6 ui-monospace,monospace;margin:6px 0 12px;background:#f7f8f4}
+#message,#errors{font-size:15px}#errors{color:#9a3321}#errors:not(:empty){padding:8px 0}
+.scroll{overflow:auto;max-height:510px}table{white-space:nowrap;width:100%;border-collapse:collapse}
+th,td{text-align:right;padding:12px;border-bottom:1px solid #ccd6cf}th{position:sticky;top:0;background:#e3ece5}
+th:first-child,td:first-child{text-align:left}td{font-size:14px;}tr[data-kind=short] td:last-child,tr[data-kind=norate] td:last-child{color:#9c3419;font-weight:bold}
+tr[data-kind=surplus] td:last-child{color:#00634b;font-weight:bold}footer{padding:18px 0 48px;border-top:1px solid #acbcb0}
+@media(max-width:820px){.summary{grid-template-columns:1fr 1fr}.panel{grid-template-columns:1fr;gap:16px;padding:16px}figure{max-width:100%}nav span{gap:12px}.head{gap:24px}.line{gap:10px}.tools{flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){#trace{stroke-dasharray:1;animation:trace .52s ease-out}@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
+</style>
+<script type="module" src="./desk.mjs"></script>
+</head>
+<body>
+<header><nav><b>LedgerPulse</b><span><a href="./">Settlement desk</a><a href="benchmark.html">Benchmark</a><a href="https://github.com/Animesh8979/ledgerpulse-recon">Source</a></span></nav></header>
+<main>
+<div class="head">
+<div><small>Cross-border payouts · USD to INR</small><h1>Where did the<br>difference go?</h1>
+<p>Compare each deposit with a dated reference rate. Separate known fees from unexplained differences and see which payouts need a second look.</p></div>
+<figure hidden id="chart">
+<div class="line"><small>Rupees per dollar</small><strong id="rate"></strong></div>
+<svg role="img" aria-label="USD to INR reference rates over the last five weeks" viewBox="0 0 360 76" preserveAspectRatio="none">
+<path id="fill" fill="#b2f7cb"/><path id="trace" stroke="#105844" stroke-width="2.5" vector-effect="non-scaling-stroke" fill="none" pathLength="1"/></svg>
+<figcaption class="line"><span id="from"></span><span id="to"></span></figcaption>
+</figure>
+</div>
+<div class="line" id="info"><span><a href="https://frankfurter.dev/" id="source">ECB via Frankfurter</a> · <span role="status" id="state">Checking the reference series…</span></span><button id="refresh">Refresh rates</button></div>
+<noscript>This tool needs JavaScript to calculate differences in your browser.</noscript>
+<div class="summary" id="totals" hidden>
+<div><small>Reference gross</small><strong id="gross"></strong></div>
+<div><small>Fees deducted</small><strong id="fees"></strong></div>
+<div><small>Shortfalls</small><strong id="short"></strong></div>
+<div><small>Surpluses</small><strong id="gain"></strong></div>
+</div>
+<section class="panel">
+<div><h2>Review a payout file</h2>
+<p class="note">Use the sample or paste your own rows below the header. Enter the net INR credit and the INR fee already deducted. Use plain numbers without commas. Up to 2,000 rows, 250 KB. Your rows stay in this tab.</p>
+<div class="tools"><button id="open">Open CSV</button><button id="sample">Load example</button></div>
+<input type="file" accept=".csv,text/csv" hidden id="file">
+</div>
+<div><label for="csv" id="label">Payout rows</label>
+<textarea id="csv" rows="5" spellcheck="false" autocomplete="off" wrap="off"></textarea>
+<div class="line"><label>Flag gaps above <input type="number" min="0" step="1" max="10000" value="50" id="threshold"> bps</label><button id="download" disabled class="primary">Download audit</button></div>
+<p id="errors" role="alert"></p></div>
+</section>
+<section><div class="line"><h2>Settlement detail</h2><label class="tools"><input id="only" type="checkbox"> Show issues only</label></div>
+<p role="status" id="message" class="note"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Settlement detail">
+<table><thead><tr><th>Reference</th><th>Settled</th><th>USD</th><th>Rate date</th><th>USD/INR</th><th>Fee</th><th>Credited</th><th>Gap</th><th>Basis points</th><th>Result</th></tr></thead>
+<tbody id="rows"></tbody></table></div></section>
+<footer>Gap = reference gross − fee − credit. A positive gap is a shortfall. The threshold is relative to gross, with 100 basis points equal to 1%. The last published rate on or before each settlement is used for up to four days. Rows without a rate are held out of totals and included in the export. These reference rates are indicative. Contracted bank rates and timing can also explain a difference.</footer>
+</main></body></html>

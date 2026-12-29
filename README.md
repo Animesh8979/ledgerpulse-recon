@@ -2,6 +2,14 @@
 
 **[Audit a public block](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+## Which payouts need a second look?
+
+[Audit USD payouts credited in INR](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/fx.html). Compare the reference gross with the credited amount and the fee already deducted. The audit keeps shortfalls separate from surpluses, because a balanced total can hide two incorrect deposits. Each row records the rate date, the gap in rupees and basis points, and its review status. The example payments are simulated.
+
+The [reference feed](workbench/forex.mjs) requests five weeks of ECB data through [Frankfurter](https://github.com/lineofflight/frankfurter). It rejects stale, duplicated or mismatched observations. The [matcher](workbench/settlement-fx.mjs) takes the most recent observation on or before settlement, up to four days earlier. Missing rates stay in the audit CSV and out of totals. No payment rows leave the browser. A flagged gap calls for checking the contract, conversion time and fees before attributing a loss.
+
+Run `node workbench/server.mjs` and open [the local tool](http://127.0.0.1:8080/fx.html). Run `node --test tests/*.test.mjs` with Node 22 or newer. The tests use deterministic rate fixtures and require no network.
+
 ## When the bank total looks right
 
 The bank deposited exactly **₹1,102.50** for order `SR-10026`. Why is it still flagged?
