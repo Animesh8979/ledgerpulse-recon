@@ -157,7 +157,43 @@ export function checkoutCase(fragment, mode='split') {
   return {input,rows:reconcile(input)}
 }
 
+// Reconcile rows first so every ref, fee, amount and source has passed validation.
+export function controlTotals(rows, expected={}){
+ const checks=[]
+ for(const name of ['orders','gateway','bank']){
+  const entries=rows.flatMap(r=>r[name])
+  for(const field of name==='bank'?['count','amount']:['count','amount','fee']){
+   const key=name+'_'+field, value=String(expected[key]??'').trim()
+   const actual=field==='count'?entries.length:entries.reduce((n,row)=>n+row[field],0)
+   const count=field==='count'
+   if(value&&!(count?/^\d{1,5}$/:/^\d{1,13}(?:\.\d{1,2})?$/).test(value))throw Error('Invalid '+name+' '+field+'. Enter a non-negative '+(count?'row count.':'INR amount without commas.'))
+   const [whole,fraction='']=value.split('.')
+   const wanted=!value?null:count?Number(value):Number(whole)*100+Number(fraction.padEnd(2,'0'))
+   const delta=wanted===null?null:actual-wanted
+   checks.push({name,field,actual,wanted,delta})
+  }
+ }
+ return checks
+}
+
+export function reviewState(rows,reviews,checks){
+ let open=0,investigating=0,escalated=0,explained=0
+ for(const row of rows){
+  const action=reviews.get(row.id)?.action
+  if(action==='Investigate')investigating++
+  else if(action==='Escalated')escalated++
+  else if(row.flags.length){
+   if(action==='Explained')explained++
+   else open++
+  }
+ }
+ const verified=checks.filter(c=>c.delta===0).length
+ return {open,investigating,escalated,explained,verified,
+  ready:rows.length>0&&verified===8&&checks.length===8&&open+investigating+escalated===0}
+}
+
 export default function run(q){
+  if(q.has('batch')&&!['month','day'].includes(q.get('batch')))throw Error('Select a daily or monthly batch.')
   const input={orders:[],gateway:[],bank:[]}
   const size=q.get('batch')==='month'?720:48
   for(let i=1;i<=size;i++){

@@ -47,13 +47,17 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 .summary>div:nth-of-type(4),.row:nth-of-type(4),#trace .entry:nth-of-type(4),#plot circle:nth-of-type(4){animation-delay:144ms}
 .summary>div:nth-of-type(5),.row:nth-of-type(5),#trace .entry:nth-of-type(5),#plot circle:nth-of-type(5){animation-delay:192ms}
 .summary>div:nth-of-type(6),.row:nth-of-type(6),#trace .entry:nth-of-type(6),#plot circle:nth-of-type(6){animation-delay:240ms}}.sweep{background:#103d32;color:#fafbf4;border-radius:10px;padding:20px 22px;margin-bottom:20px;display:grid;gap:12px}.sweep[hidden],.sweep [hidden]{display:none!important}.sweep p{margin:0;max-width:82ch;color:#c9dfd4;font-size:14px;line-height:1.55}.sweep h2{font-size:clamp(19px,2vw,26px);color:white;margin:0}.sweep button{color:#ecfff4;background:transparent;border:1px solid #91b5a8}.sweep button:hover,.sweep button.primary{color:#0b372c;background:#a4f4bd}.sweep .track{height:8px;border-radius:5px;overflow:hidden;background:#53736b}.track i{display:block;height:100%;background:#a4f4bd;transition:width .3s ease}.sweep .flex{flex-wrap:wrap}.sweep small{color:#bdeed6}#reviewStatus{overflow-wrap:anywhere;color:#fff}#reviewStatus:empty{display:none}
+.controlGrid,#controlFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:15px;margin:16px 0}
+.controlGrid div,#controlFields fieldset{border:1px solid var(--line);border-radius:7px;padding:13px;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#controlFields input{width:100%;margin:4px 0 9px}#controlFields label{display:block;font-size:14px}
 </style>
 <header><nav><b><i class="mark"></i>LedgerPulse</b><div class="flex"><a href="treasury.html">Treasury audit</a><a href="unlinked.html">Missing IDs</a><a href="fx.html">FX payouts</a><a href="benchmark.html">Benchmark</a><a href="https://github.com/Animesh8979/ledgerpulse-recon">Source</a><a href="https://animesh-shukla.dampchicory512.chatgpt.site/">Portfolio</a></div></nav></header>
 <main>
 <div class="spread"><div><small id="merchant">Spice Route · simulated merchant</small><div aria-hidden="true" class="signature"><svg viewBox="0 0 120 38" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.75"><path d="M5 8H37L49 18H115" pathLength="1" style="--lag:0s"/><path d="M5 18H49M5 28H37L49 18" pathLength="1" style="--lag:0.21s"/><path d="M95 10L104 19L116 5" pathLength="1" style="--lag:0.42s"/></svg></div><h1>Settlement desk</h1><p>Match store orders to captures and bank deposits. Select an order to trace the money and record a decision.</p></div>
 <div class="flex"><select id="batch" aria-label="Demo batch"><option value="day">Day · 48 orders</option><option value="month">Month · 720 orders</option></select><button class="solid" id="export">Export queue</button></div></div>
 <details><summary>Import CSV files or download examples</summary><p>Use the three templates below. Keep amounts in INR with up to two decimals, unique transaction references, and one order ID per row. Multiple bank rows can settle one order. Plain or double-quoted fields are accepted. Omit thousands separators and currency symbols. Use the <a href="unlinked.html">unlinked deposit check</a> for blank order IDs. Refunds are outside this view.</p>
-<div class="inputs" id="inputs"></div><div class="flex"><button id="load" class="solid">Reconcile locally</button><button id="reset">Restore demo</button></div>
+<div class="inputs" id="inputs"></div>
+<details id="expected"><summary>Check against statement totals</summary><p>Use figures from the original statements. A missing order can disappear from all three exports and still balance. Leave unknown figures blank. A difference keeps your previous batch open.</p><div id="controlFields"></div></details><div class="flex"><button id="load" class="solid">Reconcile locally</button><button id="reset">Restore demo</button></div>
 <p class="hint">Your files stay in this tab. Use up to 2 MB and 20,000 records per file. Export notes before changing batches or reloading. Nothing is sent to a bank.</p></details>
 <p role="alert" id="error"></p><p id="notice" role="status">Loading the settlement run…</p>
 <section id="shopCase" hidden style="background:#fffefa;border:1px solid #acbcb0;padding:18px;margin:20px 0;border-radius:8px">
@@ -63,6 +67,7 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 <p class="hint">Illustrative fee of 2%. Only the demo total is carried over. Download the three CSVs below to reproduce the result.</p>
 </section>
 <div class="summary" id="summary"></div>
+<details id="checks"><summary id="controlSummary">Statement checks</summary><p id="remaining"></p><div class="controlGrid" id="actuals"></div><button id="closeFile">Download control report</button></details>
 <section class="bridge" aria-labelledby="bridge-title" hidden id="bridge">
 <div class="spread"><h2 id="bridge-title">What explains the gap?</h2><strong id="netGap"></strong></div>
 <p class="hint">Select a cause to inspect its orders. The bars compare excess on the left with shortfalls on the right. Missing or ambiguous records stay separate.</p>
@@ -84,11 +89,12 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 <p class="hint">Gap = expected cash after contracted fees minus bank deposits. Positive values mean less cash arrived. Excess deposits are kept separate. Flagged rows are signals to investigate, not booked losses.</p></main>
 <footer><b>LedgerPulse · Animesh Shukla</b><a href="benchmark.html">See the 12,000-order benchmark</a></footer>
 <script type="module">
-import {reconcile,parseFile,variance,closeReport,templateCsv,reviewCsv,checkoutCase} from './engine.mjs'
+import {controlTotals,reviewState,reconcile,parseFile,variance,closeReport,templateCsv,reviewCsv,checkoutCase} from './engine.mjs'
 
 const $=id=>document.getElementById(id)
 import {snapshot,restore,priority} from './handoff.mjs'
 const sources=['orders','gateway','bank']
+if(location.hash==='#checks')$('checks').open=true
 const money=n=>(n<0?'−':'')+'₹'+(Math.abs(n)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const labels={capture:'Capture value',fees:'Gateway fees',payout:'Bank payout',unresolved:'Unresolved records'}
 let cause=null
@@ -101,7 +107,9 @@ function save(name,csv){
  link.download=name+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 function clearOK(){return !dirty||confirm('Replace this batch? Any unexported reviews will be lost.')}
-function change(next,text){
+let checks=[],revision=0,batchMode='day'
+function change(next,text,verified=controlTotals(next)){
+ revision++;checks=verified
  $('reviewStatus').textContent=''
  $('shopCase').hidden=true
  const report=closeReport(next)
@@ -112,14 +120,16 @@ function change(next,text){
 }
 if(new URLSearchParams(location.search).get('batch')==='month')$('batch').value='month'
 async function load(){
- const seq=++request,mode=$('batch').value
+ const seq=++request,rev=revision,mode=$('batch').value
  try{
- const res=await fetch('/api/ledgerpulse?batch='+mode)
+ const res=await fetch('/api/ledgerpulse?batch='+mode,{signal:AbortSignal.timeout(10000)})
  if(!res.ok)throw Error('Could not load the sample batch. Retry with Restore demo.')
  const data=await res.json()
  if(request!==seq)return
- demo=data.input;change(data.rows,'Demo · '+(mode==='month'?'Monthly':'Daily')+' batch · synthetic data')
- }catch(err){$('error').textContent=err.message}
+ if(revision!==rev)throw Error('Review changed. Select the batch again to replace it.')
+ const clean=reconcile(data.input)
+ batchMode=mode;demo=data.input;change(clean,'Demo · '+(mode==='month'?'Monthly':'Daily')+' batch · synthetic data')
+ }catch(err){if(request===seq){$('batch').value=batchMode;$('error').textContent=err.message}}
 }
 for(const name of sources){
  const box=document.createElement('label')
@@ -129,19 +139,30 @@ for(const name of sources){
  save(name,templateCsv(name,demo[name]))
  }
  $('inputs').append(box)
+ $('controlFields').insertAdjacentHTML('beforeend','<fieldset><legend>'+name.toUpperCase()+'</legend>'+['count','amount','fee'].slice(0,name==='bank'?2:3).map((field,i)=>'<label>'+['Rows','Gross amount (INR)','Fees (INR)'][i]+'<input id="'+name+'_'+field+'" inputmode="'+(i?'decimal':'numeric')+'" maxlength="16" placeholder="Unknown"></label>').join('')+'</fieldset>')
 }
 $('load').onclick=async()=>{
  if(!clearOK())return
- const seq=++request
+ $('batch').value=batchMode
+ const seq=++request,rev=revision
  try{
- const files={}
- for(const name of sources){
- const file=$(name).files[0]
- if(!file||file.size>2097152)throw Error('Choose a '+name+' file under 2 MB.')
- files[name]=parseFile(await file.text(),name)
- }
- if(request===seq)change(reconcile(files),'Local import · three files · session only')
- }catch(err){$('error').textContent=err.message}
+ const chosen=sources.map(name=>$(name).files[0])
+ const controls=[...$('controlFields').querySelectorAll('input')]
+ const expected=Object.fromEntries(controls.map(x=>[x.id,x.value]))
+ const files=Object.fromEntries(await Promise.all(chosen.map(async(file,i)=>{
+  const name=sources[i]
+  if(!file||file.size>2097152)throw Error('Choose a '+name+' file under 2 MB.')
+  return [name,parseFile(await file.text(),name)]
+ })))
+ if(request!==seq)return
+ if(revision!==rev||chosen.some((file,i)=>file!==$(sources[i]).files[0])||controls.some(x=>x.value!==expected[x.id]))throw Error('Files, totals or reviews changed. Reconcile again.')
+ const next=reconcile(files)
+ if(!next.length)throw Error('No records to reconcile.')
+ const checks=controlTotals(next,expected)
+ const bad=checks.filter(c=>c.delta!==null&&c.delta!==0)
+ if(bad.length)throw Error('Import stopped. '+bad.map(c=>c.name+' '+c.field+' differs by '+(c.field==='count'?c.delta:money(c.delta))).join(' · '))
+ change(next,'Local import · three files · session only',checks)
+ }catch(err){if(request===seq)$('error').textContent=err.message}
 }
 function focusCause(key){
  cause=key;page=0;current=null
@@ -182,7 +203,7 @@ async function transfer(file){
    }
    if(file){
      if(data.count){
-       reviews=data.merged;dirty=true;cause=null;page=0;$('filter').value='reviewed';$('search').value='';draw()
+       revision++;reviews=data.merged;dirty=true;cause=null;page=0;$('filter').value='reviewed';$('search').value='';draw()
      }
      status.textContent=data.count+(data.count===1?' review restored. ':' reviews restored. ')+data.skipped.length+' changed, missing or already reviewed.'+
       (data.skipped.length?' Skipped IDs include '+data.skipped.slice(0,4).map(id=>id.slice(0,48)).join(', ')+'.':'')
@@ -199,6 +220,15 @@ $('restoreFile').onchange=e=>{
  const file=e.target.files[0];e.target.value='';if(file)transfer(file)
 }
 function draw(){
+ const state=reviewState(rows,reviews,checks)
+ $('controlSummary').textContent=(state.ready?'Ready for sign-off':'Review pending')+' · '+state.verified+' of 8 statement totals verified'
+ $('remaining').textContent=state.open+' unreviewed · '+state.investigating+' investigating · '+state.escalated+' escalated · '+state.explained+' explained. '+(state.verified<8?'Add independent figures at import to check completeness.':'Confirm explanations before closing.')
+ $('actuals').innerHTML=sources.map(name=>'<div><b>'+name.toUpperCase()+'</b>'+checks.filter(c=>c.name===name).map(c=>'<br>'+c.field+' · '+(c.field==='count'?c.actual:money(c.actual))+(c.delta===0?' · verified':' · unchecked')).join('')+'</div>').join('')
+ $('closeFile').onclick=()=>save('statement-controls',[
+  'source,measure,unit,actual,expected,check',
+  ...checks.map(c=>[c.name,c.field,c.field==='count'?'rows':'paise',c.actual,c.wanted??'',c.delta===0?'verified':'unchecked'].join(',')),
+  ...Object.entries(state).map(([k,v])=>['batch',k,k==='ready'?'boolean':'count',v,'',''].join(','))
+ ].join('\r\n'))
  const p=priority(rows,reviews), selected=new Set(p.top)
  $('priority').hidden=false
  $('checkpoint').disabled=!reviews.size
@@ -250,7 +280,7 @@ function trace(){
  $('decision').onsubmit=e=>{
  e.preventDefault();const note=$('note').value.trim()
  if(!note){$('error').textContent='Add a reason before saving.';return}
- $('reviewStatus').textContent='';reviews.set(r.id,{note,action:$('action').value});dirty=true;$('error').textContent='';$('notice').textContent='Saved locally for '+r.id+'. Export the queue before leaving.';draw()
+ $('reviewStatus').textContent='';revision++;reviews.set(r.id,{note,action:$('action').value});dirty=true;$('error').textContent='';$('notice').textContent='Saved locally for '+r.id+'. Export the queue before leaving.';draw()
  }
 }
 $('export').onclick=()=>{
@@ -259,7 +289,7 @@ $('export').onclick=()=>{
 $('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()}
 $('filter').onchange=()=>{if(['matched','all','priority'].includes($('filter').value))cause=null;page=0;draw()}
 $('search').oninput=()=>{page=0;draw()}
-$('reset').onclick=$('batch').onchange=()=>{if(clearOK())load()}
+$('reset').onclick=$('batch').onchange=()=>{if(clearOK())load();else $('batch').value=batchMode}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
 const checkout = location.hash
 let activeMode = 'split'

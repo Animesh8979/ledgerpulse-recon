@@ -2,6 +2,14 @@
 
 **[Open the settlement desk](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+### What if an order is missing from every file?
+
+Delete the same transaction from all three exports. A row-by-row comparison can still balance. The [settlement desk](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/#checks) lets you enter independent statement figures for each row count and gross amount, plus the expected and charged fees. Monetary comparisons use integer paise.
+
+A difference stops the import and preserves the current queue. Missing control figures, unresolved investigations and escalations prevent a ready status. Download the control report separately from review notes. A ready status is a prompt for human sign-off. Equal totals alone cannot rule out offsetting omissions.
+
+Run `node --test tests/controls.test.mjs` to check an omitted record, a one-paisa discrepancy and an unresolved review.
+
 ## Reconcile two published Treasury tables
 
 [Inspect the latest 20 dates](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/treasury.html) or [replay December 2026](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/treasury.html?replay). Both use the US Treasury’s [Daily Treasury Statement](https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/operating-cash-balance). The playback file contains public figures for 2–30 December. Merchant examples elsewhere in this repository use simulated records.
