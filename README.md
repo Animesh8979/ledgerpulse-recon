@@ -1,6 +1,22 @@
 # LedgerPulse
 
-**[Audit a public block](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
+**[Open the settlement desk](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
+
+## Seven credits, no order IDs
+
+[Open the deposit check](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/unlinked.html). In the simulated bank file, two orders have the same ₹485.10 net amount. A separate ₹171.50 credit appears twice. Either pattern makes a match by value unreliable.
+
+| Outcome | Credits | Amount |
+| --- | ---: | ---: |
+| One candidate to verify | 2 | ₹343.00 |
+| Held for investigation | 5 | ₹1,445.60 |
+| Already linked | 1 | ₹343.00 |
+
+The [matcher](workbench/unlinked.mjs) indexes outstanding balances, partial payments and conflicts in integer paise. A suggestion needs one unpaid order, one matching capture and one unassigned credit. Ambiguous rows stay in the export. A bank reference must still be verified before posting. This is a separate example from the Python benchmark below.
+
+For a larger run, [review the 720-order simulation](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/?batch=month). The shortest list covering 80% of outstanding shortfalls is recalculated as items are explained. Escalations stay open. A saved review contains order IDs, notes and transaction fingerprints. Keep it private. Reload the original statements before opening the review. Changed transactions never inherit the old note. Fingerprints check for changes, not authorship.
+
+Run `node --test workbench/*.test.mjs` to exercise duplicate credits, the 20,000-row tie case and changes between review sessions.
 
 ## Which payouts need a second look?
 

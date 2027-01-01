@@ -46,12 +46,13 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 .summary>div:nth-of-type(3),.row:nth-of-type(3),#trace .entry:nth-of-type(3),#plot circle:nth-of-type(3){animation-delay:96ms}
 .summary>div:nth-of-type(4),.row:nth-of-type(4),#trace .entry:nth-of-type(4),#plot circle:nth-of-type(4){animation-delay:144ms}
 .summary>div:nth-of-type(5),.row:nth-of-type(5),#trace .entry:nth-of-type(5),#plot circle:nth-of-type(5){animation-delay:192ms}
-.summary>div:nth-of-type(6),.row:nth-of-type(6),#trace .entry:nth-of-type(6),#plot circle:nth-of-type(6){animation-delay:240ms}}</style>
-<header><nav><b><i class="mark"></i>LedgerPulse</b><div class="flex"><a href="fx.html">FX payouts</a><a href="benchmark.html">Benchmark</a><a href="https://github.com/Animesh8979/ledgerpulse-recon">Source</a><a href="https://animesh-shukla.dampchicory512.chatgpt.site/">Portfolio</a></div></nav></header>
+.summary>div:nth-of-type(6),.row:nth-of-type(6),#trace .entry:nth-of-type(6),#plot circle:nth-of-type(6){animation-delay:240ms}}.sweep{background:#103d32;color:#fafbf4;border-radius:10px;padding:20px 22px;margin-bottom:20px;display:grid;gap:12px}.sweep[hidden],.sweep [hidden]{display:none!important}.sweep p{margin:0;max-width:82ch;color:#c9dfd4;font-size:14px;line-height:1.55}.sweep h2{font-size:clamp(19px,2vw,26px);color:white;margin:0}.sweep button{color:#ecfff4;background:transparent;border:1px solid #91b5a8}.sweep button:hover,.sweep button.primary{color:#0b372c;background:#a4f4bd}.sweep .track{height:8px;border-radius:5px;overflow:hidden;background:#53736b}.track i{display:block;height:100%;background:#a4f4bd;transition:width .3s ease}.sweep .flex{flex-wrap:wrap}.sweep small{color:#bdeed6}#reviewStatus{overflow-wrap:anywhere;color:#fff}#reviewStatus:empty{display:none}
+</style>
+<header><nav><b><i class="mark"></i>LedgerPulse</b><div class="flex"><a href="unlinked.html">Missing IDs</a><a href="fx.html">FX payouts</a><a href="benchmark.html">Benchmark</a><a href="https://github.com/Animesh8979/ledgerpulse-recon">Source</a><a href="https://animesh-shukla.dampchicory512.chatgpt.site/">Portfolio</a></div></nav></header>
 <main>
-<div class="spread"><div><small>Spice Route · simulated merchant</small><div aria-hidden="true" class="signature"><svg viewBox="0 0 120 38" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.75"><path d="M5 8H37L49 18H115" pathLength="1" style="--lag:0s"/><path d="M5 18H49M5 28H37L49 18" pathLength="1" style="--lag:0.21s"/><path d="M95 10L104 19L116 5" pathLength="1" style="--lag:0.42s"/></svg></div><h1>Settlement desk</h1><p>Match store orders to captures and bank deposits. Select an order to trace the money and record a decision.</p></div>
+<div class="spread"><div><small id="merchant">Spice Route · simulated merchant</small><div aria-hidden="true" class="signature"><svg viewBox="0 0 120 38" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.75"><path d="M5 8H37L49 18H115" pathLength="1" style="--lag:0s"/><path d="M5 18H49M5 28H37L49 18" pathLength="1" style="--lag:0.21s"/><path d="M95 10L104 19L116 5" pathLength="1" style="--lag:0.42s"/></svg></div><h1>Settlement desk</h1><p>Match store orders to captures and bank deposits. Select an order to trace the money and record a decision.</p></div>
 <div class="flex"><select id="batch" aria-label="Demo batch"><option value="day">Day · 48 orders</option><option value="month">Month · 720 orders</option></select><button class="solid" id="export">Export queue</button></div></div>
-<details><summary>Import CSV files or download examples</summary><p>Use the three templates below. Keep amounts in INR with up to two decimals, unique transaction references, and one order ID per row. Multiple bank rows can settle one order. Plain or double-quoted fields are accepted. Omit thousands separators and currency symbols. Refunds and unlinked payouts are outside this view.</p>
+<details><summary>Import CSV files or download examples</summary><p>Use the three templates below. Keep amounts in INR with up to two decimals, unique transaction references, and one order ID per row. Multiple bank rows can settle one order. Plain or double-quoted fields are accepted. Omit thousands separators and currency symbols. Use the <a href="unlinked.html">unlinked deposit check</a> for blank order IDs. Refunds are outside this view.</p>
 <div class="inputs" id="inputs"></div><div class="flex"><button id="load" class="solid">Reconcile locally</button><button id="reset">Restore demo</button></div>
 <p class="hint">Your files stay in this tab. Use up to 2 MB and 20,000 records per file. Export notes before changing batches or reloading. Nothing is sent to a bank.</p></details>
 <p role="alert" id="error"></p><p id="notice" role="status">Loading the settlement run…</p>
@@ -68,7 +69,15 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 <div id="causes" class="bridgeGrid"></div>
 <div class="spread"><button type="button" class="link" id="balanced" aria-controls="body"></button><button type="button" id="clearCause" class="link" hidden>Clear filter</button></div>
 </section>
-<div class="work"><section><div class="filters"><div class="spread"><h2>Review queue</h2><span id="count"></span></div><div class="flex"><input type="search" placeholder="Search order or reference" aria-label="Search orders" id="search"><select id="filter" aria-label="Review filter"><option value="open">Needs review</option><option value="flagged">All flagged</option><option value="reviewed">Reviewed</option><option value="matched">Matched</option><option value="all">All orders</option></select></div></div>
+<section class="sweep" id="priority" aria-labelledby="focusTitle" hidden>
+<div class="spread"><small>Open exceptions · full batch</small><span id="openStats"></span></div>
+<div class="spread"><h2 id="focusTitle"></h2><button id="pickTop" class="primary" aria-controls="body">Inspect priority orders</button></div>
+<div class="track" aria-hidden="true"><i id="coverage"></i></div><p id="focusHelp"></p>
+<div class="flex"><button id="checkpoint">Save review file</button><button id="resume">Load reviews</button><input hidden type="file" accept=".json" id="restoreFile"></div>
+<p>To resume later, reopen the same batch and load your review file. It contains order IDs and private notes. Only unchanged orders without an existing note will be restored.</p>
+<p role="status" id="reviewStatus"></p>
+</section>
+<div class="work"><section><div class="filters"><div class="spread"><h2>Review queue</h2><span id="count"></span></div><div class="flex"><input type="search" placeholder="Search order or reference" aria-label="Search orders" id="search"><select id="filter" aria-label="Review filter"><option value="open">Needs review</option><option value="priority">Priority shortfalls</option><option value="flagged">All flagged</option><option value="reviewed">Reviewed</option><option value="matched">Matched</option><option value="all">All orders</option></select></div></div>
 <div class="scroll"><table><thead><tr><th>Order</th><th>Finding</th><th>Due</th><th>Received</th><th>Gap</th></tr></thead><tbody id="body"></tbody></table></div>
 <div class="spread pager"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div></section>
 <aside id="trace" tabindex="-1" aria-label="Order details"></aside></div>
@@ -78,6 +87,7 @@ button{transition:background .2s,box-shadow .2s,transform .18s}button:hover:not(
 import {reconcile,parseFile,variance,closeReport,templateCsv,reviewCsv,checkoutCase} from './engine.mjs'
 
 const $=id=>document.getElementById(id)
+import {snapshot,restore,priority} from './handoff.mjs'
 const sources=['orders','gateway','bank']
 const money=n=>(n<0?'−':'')+'₹'+(Math.abs(n)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const labels={capture:'Capture value',fees:'Gateway fees',payout:'Bank payout',unresolved:'Unresolved records'}
@@ -92,12 +102,15 @@ function save(name,csv){
 }
 function clearOK(){return !dirty||confirm('Replace this batch? Any unexported reviews will be lost.')}
 function change(next,text){
+ $('reviewStatus').textContent=''
  $('shopCase').hidden=true
  const report=closeReport(next)
  rows=next;reviews.clear();dirty=false;page=0;current=null;cause=null
  renderBridge(report)
+ $('merchant').textContent=text.startsWith('Local import')?'Local file review':'Spice Route · simulated merchant'
  $('notice').textContent=text;$('error').textContent='';$('filter').value=rows.some(x=>x.flags.length)?'open':'all';$('search').value='';draw()
 }
+if(new URLSearchParams(location.search).get('batch')==='month')$('batch').value='month'
 async function load(){
  const seq=++request,mode=$('batch').value
  try{
@@ -152,7 +165,48 @@ function renderBridge(report){
    <span>${money(b.excess)} excess</span><span>${money(b.shortfall)} short</span></button>`).join('')
  for(const button of $('causes').children)button.onclick=()=>focusCause(button.dataset.cause===cause?null:button.dataset.cause)
 }
+$('pickTop').onclick=()=>{
+ cause=null;page=0;current=null;$('search').value='';$('filter').value='priority';draw()
+ $('filter').focus()
+}
+$('resume').onclick=()=>$('restoreFile').click()
+async function transfer(file){
+ const active=rows, before=reviews, frozen=new Map(before)
+ const status=$('reviewStatus')
+ status.textContent='Checking orders…'
+ try{
+   if(file && file.size>110000000) throw Error('File too large')
+   const data=file ? await restore(active,frozen,await file.text()) : await snapshot(active,frozen)
+   if(active!==rows||before!==reviews||before.size!==frozen.size||[...before].some(([k,v])=>frozen.get(k)!==v)){
+     status.textContent='The batch changed. Please try again.';return
+   }
+   if(file){
+     if(data.count){
+       reviews=data.merged;dirty=true;cause=null;page=0;$('filter').value='reviewed';$('search').value='';draw()
+     }
+     status.textContent=data.count+(data.count===1?' review restored. ':' reviews restored. ')+data.skipped.length+' changed, missing or already reviewed.'+
+      (data.skipped.length?' Skipped IDs include '+data.skipped.slice(0,4).map(id=>id.slice(0,48)).join(', ')+'.':'')
+   }else{
+     const a=document.createElement('a')
+     a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+     a.download='ledgerpulse-reviews.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+     dirty=false;status.textContent='Review file prepared for '+reviews.size+(reviews.size===1?' order.':' orders.')+' Keep it with your original statements.'
+   }
+ }catch{ status.textContent='Could not process this review file. Current reviews are unchanged.' }
+}
+$('checkpoint').onclick=()=>transfer()
+$('restoreFile').onchange=e=>{
+ const file=e.target.files[0];e.target.value='';if(file)transfer(file)
+}
 function draw(){
+ const p=priority(rows,reviews), selected=new Set(p.top)
+ $('priority').hidden=false
+ $('checkpoint').disabled=!reviews.size
+ $('pickTop').hidden=!p.total
+ $('openStats').textContent=p.pending+' unresolved · '+p.balanced+' with zero gap'
+ $('focusTitle').textContent=p.total?p.top.length+' order'+(p.top.length===1?'':'s')+' account'+(p.top.length===1?'s':'')+' for '+money(p.covered)+' of '+money(p.total):'No unresolved shortfalls'
+ $('coverage').style.width=(p.total?100*p.covered/p.total:0)+'%'
+ $('focusHelp').textContent='The fewest orders covering at least 80% of outstanding shortfalls. Escalated items stay open until explained. Excess credits never offset a shortage.'
  for(const button of $('causes').children)button.setAttribute('aria-pressed',String(button.dataset.cause===cause))
  $('balanced').setAttribute('aria-pressed',String(cause==='balanced'))
  $('clearCause').hidden=!cause
@@ -161,7 +215,7 @@ function draw(){
  const metric=(label,value,desc)=>`<div><small>${label}</small><strong>${value}</strong><span>${desc}</span></div>`
  $('summary').innerHTML=metric('Cash due',money(sum(r=>r.expected)),rows.length+' order IDs')+metric('Bank deposits',money(sum(r=>r.received)),sum(r=>r.bank.length)+' bank records')+metric('Shortfalls',money(sum(r=>Math.max(0,r.gap))),money(sum(r=>Math.max(0,-r.gap)))+' excess')+metric('Needs review',alerts.length-reviews.size,`${reviews.size} of ${alerts.length} reviewed`)
  const q=$('search').value.trim().toLowerCase()
- filtered=rows.filter(r=>({open:r.flags.length&&!reviews.has(r.id),reviewed:reviews.has(r.id),flagged:r.flags.length,matched:!r.flags.length,all:true})[$('filter').value]&&[r.id,...sources.flatMap(s=>r[s].map(x=>x.ref))].some(v=>v.toLowerCase().includes(q)))
+ filtered=rows.filter(r=>({priority:selected.has(r),open:r.flags.length&&!reviews.has(r.id),reviewed:reviews.has(r.id),flagged:r.flags.length,matched:!r.flags.length,all:true})[$('filter').value]&&[r.id,...sources.flatMap(s=>r[s].map(x=>x.ref))].some(v=>v.toLowerCase().includes(q)))
  if(cause)filtered=filtered.filter(r=>{
    if(cause==='balanced')return r.flags.length&&r.gap===0
    const component=variance(r)[cause]
@@ -196,14 +250,14 @@ function trace(){
  $('decision').onsubmit=e=>{
  e.preventDefault();const note=$('note').value.trim()
  if(!note){$('error').textContent='Add a reason before saving.';return}
- reviews.set(r.id,{note,action:$('action').value});dirty=true;$('error').textContent='';$('notice').textContent='Saved locally for '+r.id+'. Export the queue before leaving.';draw()
+ $('reviewStatus').textContent='';reviews.set(r.id,{note,action:$('action').value});dirty=true;$('error').textContent='';$('notice').textContent='Saved locally for '+r.id+'. Export the queue before leaving.';draw()
  }
 }
 $('export').onclick=()=>{
  save('settlement-review',reviewCsv(rows,reviews));dirty=false
 }
 $('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()}
-$('filter').onchange=()=>{if(['matched','all'].includes($('filter').value))cause=null;page=0;draw()}
+$('filter').onchange=()=>{if(['matched','all','priority'].includes($('filter').value))cause=null;page=0;draw()}
 $('search').oninput=()=>{page=0;draw()}
 $('reset').onclick=$('batch').onchange=()=>{if(clearOK())load()}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})

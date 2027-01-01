@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlinked deposits · LedgerPulse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f0;color:#102c25;font:16px/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums}
+header,main{margin:auto;width:min(1150px,92%)}header,.line{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{padding:20px 0;border-bottom:1px solid #a7b6ab}
+a{color:inherit;text-underline-offset:4px}header b{font-size:23px;letter-spacing:-1px}
+.intro,.totals,.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.intro{grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:46px 0}
+h1,h2,p{margin:0}h1{font-size:clamp(36px,4.7vw,69px);line-height:1;letter-spacing:-.06em;margin-top:14px}h2{font-size:24px;letter-spacing:-.04em}
+small,label,th{font:600 13px/1.4 monospace;letter-spacing:.035em;text-transform:uppercase}
+button,select,input{font:inherit;color:inherit;border:1px solid #86978b;border-radius:6px;padding:11px 14px;cursor:pointer;background:#fff}
+input{display:block;max-width:100%;font:15px Arial;margin:6px 0 0}button:disabled{opacity:.55;cursor:default}
+button:enabled:hover{background:#e3eee5}button.primary{background:#123b30;color:#fff}button.primary:hover:enabled{background:#215445}
+details{border-block:1px solid #b2c0b7;padding:15px 0}summary{cursor:pointer;font-weight:600}
+details p,.inputs,details .line{margin:16px 0}
+.totals{background:#113f33;color:#fff;padding:26px;border-radius:10px;margin:10px 0 28px}
+.totals b{font-size:clamp(24px,3vw,40px);display:block;letter-spacing:-.04em;overflow-wrap:anywhere}.totals div:nth-child(2){color:#acfdc6}.totals div:nth-child(3){color:#ffd5a6}
+.strip{grid-column:1/-1;height:11px;background:#ffbd85;overflow:hidden;border-radius:5px}
+.strip i{display:block;background:#97ebb5;height:100%}
+.totals p{grid-column:1/-1;color:#def5e7}
+#notice{margin:22px 0 8px}#alert{color:#a12810}
+.frame{margin:15px 0;overflow:auto;background:white;border:1px solid #c8d1c9;border-radius:8px}
+table{border-collapse:collapse;text-align:left;width:100%}
+th,td{padding:14px;border-bottom:1px solid #dde5dc;white-space:nowrap}
+th{background:#e5eae3}td:nth-child(2){font-weight:bold}td:last-child{color:#874321}tr[data-lead] td:last-child{color:#0b603b;font-weight:600}
+tr:hover{background:#f6f9f6}footer{margin:32px 0 60px;padding-top:22px;border-top:1px solid #b2c0b7}
+footer p{max-width:86ch;margin-top:12px}#count{margin-top:12px;color:#46584c}
+@media(max-width:740px){
+.intro,.inputs,.totals{grid-template-columns:1fr;gap:14px}.intro{padding:28px 0}.totals{padding:18px}
+.totals div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.totals b{font-size:23px}
+table,tbody,tr,td{display:block}thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+td{display:flex;justify-content:space-between;gap:8px;border:none;white-space:normal;overflow-wrap:anywhere;text-align:right;padding:3px 12px}
+td:before{content:attr(data-label);color:#64756b;font-size:14px;font-weight:normal;text-align:left;flex-shrink:0}
+tr{padding:12px 0;border-bottom:1px solid #c8d1c9}header b{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){.strip i{transition:width .4s ease}}
+</style></head>
+<body><header><b>LedgerPulse</b><a href="./">Settlement desk</a></header>
+<main>
+<div class="intro"><div><small>Bank reconciliation</small><h1>Where does this deposit belong?</h1></div>
+<p>When the bank sends a payout without an order ID, its value may match several sales. Check the gateway records to see which credits have one possible match and which need more evidence.</p></div>
+<details><summary>Use my statements or download the sample</summary>
+<p>Use the settlement desk’s CSV format. Leave the first field blank for unidentified bank credits. Include linked deposits so fully paid orders can be ruled out. Use up to 20,000 rows and 2 MB per file. Files are processed in your browser.</p>
+<div class="inputs" id="inputs"></div>
+<div class="line"><button class="primary" id="load">Check three files</button><button id="demo">Restore example</button></div></details>
+<p id="alert" role="alert"></p><p id="notice" role="status"></p>
+<section class="totals" aria-label="Unlinked deposits">
+<div><small>Missing IDs</small><b id="total"></b></div>
+<div><small>To verify</small><b id="proposed"></b></div>
+<div><small>On hold</small><b id="held"></b></div>
+<div class="strip" aria-hidden="true"><i id="portion"></i></div><p id="balance"></p>
+</section>
+<div class="line"><h2>Deposit evidence</h2><select id="view" aria-label="Filter deposits"><option value="all">All deposits</option><option value="held">On hold</option><option value="leads">To verify</option></select>
+<button class="primary" id="export">Export all evidence</button></div>
+<p id="count" role="status"></p>
+<div class="frame"><table><thead><tr><th>Bank reference</th><th>Credit</th><th>Same value</th><th>Open orders</th><th>Possible IDs</th><th>Finding</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="line"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+<footer><h2>What qualifies as a lead?</h2>
+<p>One unlinked credit must equal one unpaid order’s net amount, down to the paisa. The order and capture must agree on both amount and fees. Repeated values and conflicting or partial records stay on hold. The table shows up to four possible IDs per row.</p>
+<p>Confirm the payout reference against the gateway statement before allocating cash. This check does not infer combinations of split deposits, search by date or change your ledger.</p></footer>
+</main>
+<script type="module">
+import {investigate,evidence,example} from './unlinked.mjs'
+import {parseFile,templateCsv} from './engine.mjs'
+const $=id=>document.getElementById(id)
+const money=value=>(value/100).toLocaleString('en-IN',{style:'currency',currency:'INR'})
+let report,page=0,sequence=0
+function save(name,csv){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+ link.download=name+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),8000)
+}
+const sources=['orders','gateway','bank']
+for(const name of sources){
+ const box=document.createElement('div')
+ box.innerHTML='<label>'+name+'<input id="'+name+'" type="file" accept=".csv"></label><button style="margin-top:8px">Sample '+name+'.csv</button>'
+ box.querySelector('button').onclick=()=>save(name,templateCsv(name,example()[name]))
+ $('inputs').append(box)
+}
+const headers=[...document.querySelectorAll('th')].map(h=>h.textContent)
+function draw(){
+ const mode=$('view').value
+ const selected=report.results.filter(row=>mode==='all'||Boolean(row.candidate)===(mode==='leads'))
+ const pages=Math.max(1,Math.ceil(selected.length/20))
+ page=Math.min(pages-1,Math.max(0,page))
+ $('prev').disabled=!page;$('next').disabled=page===pages-1
+ $('page').textContent=(page+1)+' / '+pages
+ $('count').textContent=selected.length+' of '+report.results.length+' unlinked credits · same value counts include this credit'
+ $('rows').replaceChildren()
+ for(const r of selected.slice(page*20,page*20+20)){
+  const tr=$('rows').insertRow()
+  if(r.candidate)tr.dataset.lead='true'
+  ;[r.ref,money(r.amount),r.credits,r.count,r.examples.join(', ')||'—',r.reason].forEach((value,i)=>{
+   const td=tr.insertCell();td.textContent=value;td.dataset.label=headers[i]
+  })
+ }
+}
+function show(files,label){
+ report=investigate(files)
+ $('alert').textContent=''
+ $('notice').textContent=label+' · '+report.results.length+' deposits without an order ID'
+ for(const k of ['total','proposed','held'])$(k).textContent=money(report[k])
+ $('portion').style.width=100*report.proposed/report.total+'%'
+ $('balance').textContent=money(report.linked)+' linked + '+money(report.total)+' unlinked = '+money(report.bankTotal)+' in the bank file'
+ page=0;$('view').value='all';draw()
+}
+$('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()}
+$('view').onchange=()=>{page=0;draw()}
+$('export').onclick=()=>save('unlinked-deposits',evidence(report))
+$('load').onclick=async()=>{
+ const current=++sequence
+ try{
+  const files=sources.map(n=>$(n).files[0])
+  if(files.some(f=>!f||f.size>2097152))throw Error('Choose three files up to 2 MB each.')
+  const input=await Promise.all(files.map(async(f,i)=>[sources[i],parseFile(await f.text(),sources[i])]))
+  if(current===sequence)show(Object.fromEntries(input),'Local CSV files')
+ }catch(e){if(current===sequence)$('alert').textContent=e.message+' Previous results retained.'}
+}
+$('demo').onclick=()=>{sequence++;show(example(),'Simulated example')}
+$('demo').click()
+</script></body></html>

@@ -6,7 +6,7 @@ const dir = new URL('./', import.meta.url)
 const catalog = null
 import {fxService} from './fx-service.mjs'
 const fx = fxService()
-const pages = new Set(['index.html','engine.mjs','benchmark.html','fx.html','forex.mjs','settlement-fx.mjs','desk.mjs'])
+const pages = new Set(['index.html','handoff.mjs','unlinked.mjs','unlinked.html','engine.mjs','benchmark.html','fx.html','forex.mjs','settlement-fx.mjs','desk.mjs'])
 http.createServer((req,res)=>{
   const url = new URL(req.url, 'http://localhost')
   res.setHeader('X-Content-Type-Options','nosniff')
