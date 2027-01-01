@@ -2,6 +2,16 @@
 
 **[Open the settlement desk](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+## Reconcile two published Treasury tables
+
+[Inspect the latest 20 dates](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/treasury.html) or [replay December 2026](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/treasury.html?replay). Both use the US Treasury’s [Daily Treasury Statement](https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/operating-cash-balance). The playback file contains public figures for 2–30 December. Merchant examples elsewhere in this repository use simulated records.
+
+On 30 December, Table I shows opening cash of 913,945, deposits of 28,352 and withdrawals of 17,107, in millions of USD. The implied close is 925,190. The published close is 925,189. Table II agrees on both flows. Four rounded inputs can produce a residual of up to two units, so this difference alone gives no evidence of missing funds.
+
+The [control logic](workbench/treasury.mjs) checks the closing equation, both Table II totals and the prior published close. It rejects a missing date on either side, duplicate fields and stale live data. A disagreement between tables needs review even if the closing equation ties. Both tables come from one publication, so the checks cannot authenticate an underlying transaction.
+
+Run `node examples/verify-statement.mjs` with Node 22 or later to fetch both dated extracts and compare them to the committed rows. A revised source fails the comparison. Review changes before using the optional `--write` flag. Run `node --test tests/treasury.test.mjs` for offline tests.
+
 ## Seven credits, no order IDs
 
 [Open the deposit check](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/unlinked.html). In the simulated bank file, two orders have the same ₹485.10 net amount. A separate ₹171.50 credit appears twice. Either pattern makes a match by value unreliable.

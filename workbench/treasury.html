@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily cash control · LedgerPulse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#12352e;font:16px/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums}
+header,main{width:min(1160px,92%);margin:auto}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid #9faea5}header b{font-size:23px;letter-spacing:-1px}
+a{color:inherit;text-underline-offset:4px}h1,h2,p{margin:0}h1{font-size:clamp(38px,5.5vw,76px);line-height:1;letter-spacing:-.065em;margin:10px 0 18px}
+h2{font-size:clamp(23px,2.5vw,36px);line-height:1.1;letter-spacing:-.045em}
+p{max-width:75ch}small,.code,th{font:600 13px/1.5 monospace;text-transform:uppercase;letter-spacing:.05em}
+button,select{background:#fffeff;border:1px solid #9baea0;border-radius:5px;padding:11px 15px;cursor:pointer;color:inherit;font:inherit}
+button:hover{background:#c0ffce}button:disabled{opacity:.6}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #de7825;outline-offset:3px}
+.intro{padding:42px 0 22px}.intro p{font-size:18px}
+#notice{margin:14px 0 24px;font-size:15px;color:#405949}
+.plot{background:#0e392f;color:#fff;border-radius:12px;padding:clamp(18px,3vw,36px)}
+.plot small{color:#abf6c6}.plot button{color:#e3eee8;background:none;border:none}
+#chart{height:clamp(155px,18vw,225px);display:flex;gap:clamp(2px,.45vw,8px);align-items:stretch;margin:25px 0 10px;background:repeating-linear-gradient(0deg,#ffffff25 0 1px,transparent 1px 25%)}
+#chart button{flex:1;display:flex;gap:2px;align-items:end;padding:0 2px;border-radius:2px}
+#chart button:is(:hover,[aria-pressed=true]){background:#ffffff30;outline:1px solid #ffffffab}
+#chart i,.key i{flex:1;background:#91edb1}#chart i+i,.key i.out{background:#ffa77b}
+.key{display:flex;align-items:center;gap:7px;font-size:14px}.key i{width:12px;height:12px}
+#range{font:14px monospace}.plot select{color:#0e392f;background:#f4f5ef}
+.inspect{display:grid;grid-template-columns:1fr 1fr;gap:5%;margin:38px 0}
+.line{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #b6c7bb}
+.line strong{white-space:nowrap}.line:last-child{font-weight:bold}
+#status{padding:5px 11px;background:#b1ebc0;border-radius:4px;font-weight:bold}
+#status[data-alert=true]{background:#ffbf91}
+#why{margin:18px 0}.inspect h2{margin:10px 0}
+.frame{overflow:auto;border:1px solid #c2cfc4;background:#fff;margin:20px 0 30px}
+table{width:100%;text-align:right;border-collapse:collapse}th,td{padding:12px;white-space:nowrap;border-bottom:1px solid #d8dfd9}th:first-child,td:first-child{text-align:left}th{background:#e4ebe1}tr[data-current=true]{background:#def6e6}
+footer{border-top:1px solid #adbcaf;padding:28px 0 60px;display:grid;gap:15px}
+@media(max-width:740px){.inspect{display:block}.inspect>div+div{margin-top:25px}#chart{gap:2px}#chart button{gap:1px;padding:0}.intro p{font-size:16px}.plot{padding:15px}.plot select{max-width:100%}#range{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){#chart i{transform-origin:bottom;animation:grow .42s ease-out both}@keyframes grow{from{transform:scaleY(0)}}}
+</style></head>
+<body>
+<header><b>LedgerPulse</b><a href="./">Settlement desk</a></header>
+<main>
+<div class="intro"><small>US Treasury · Daily Treasury Statement</small>
+<h1>Does the cash balance tie?</h1>
+<p>Rebuild each closing balance from receipts and withdrawals. Cross-check both flows against Table II, then compare the next opening balance with the previous close.</p></div>
+<div class="bar"><div><button id="refresh">Latest statements</button> <button id="replay">Replay December 2026</button></div><button id="export">Export 20 days</button></div>
+<p id="notice" role="status"></p>
+<section class="plot" aria-label="Daily flows in millions of dollars">
+<div class="bar"><div><small>USD millions</small><h2>Daily cash flows</h2></div>
+<div class="key"><i></i>Deposits <i class="out"></i>Withdrawals</div>
+<select id="date" aria-label="Statement date"></select></div>
+<div id="chart"></div>
+<div class="bar" id="range"></div></section>
+<section class="inspect" aria-live="polite">
+<div><small>Table I · USD millions</small><h2 id="day"></h2><div id="roll"></div></div>
+<div><div class="bar"><small>Control checks</small><span id="status"></span></div>
+<p id="why"></p><div id="bridge"></div></div></section>
+<div class="bar"><h2>Statement log</h2><label><input type="checkbox" id="exceptions"> Only differences</label></div>
+<p id="stats"></p>
+<div class="frame"><table><thead><tr><th>Date</th><th>Opening</th><th>In</th><th>Out</th><th>Closing</th><th>Residual</th><th>Status</th></tr></thead><tbody id="body"></tbody></table></div>
+<footer><b>How to reproduce the check</b>
+<p>The <a href="https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/operating-cash-balance">Daily Treasury Statement</a> rounds figures to the nearest million dollars. Four rounded amounts can contribute up to $2 million of difference. A small residual alone is consistent with rounding. Any disagreement across tables or between consecutive published balances still triggers review.</p>
+<p>These are arithmetic checks on two tables from the same publication. They cannot confirm individual transactions. The December replay uses a saved public extract. The latest view requires 20 aligned reporting dates with a newest date no older than eight days.</p>
+<div class="bar"><a id="one">Table I data</a><a id="two">Table II data</a><a href="https://github.com/Animesh8979/ledgerpulse-recon/blob/main/examples/verify-statement.mjs">Rebuild the December extract</a></div></footer>
+</main>
+<script type="module">
+import snapshot from './statement.mjs'
+import {auditCash,balancesUrl,flowsUrl} from './treasury.mjs'
+const $=id=>document.getElementById(id),fmt=n=>n==null?'—':n.toLocaleString('en-US')
+let days=[],index=0,token=0,mode='snapshot'
+const labels=['date','open','inflow','outflow','computed','close','residual','deposits','withdrawals','carry','status']
+function line(title,value){
+ const row=document.createElement('div'),number=document.createElement('strong')
+ row.className='line';row.textContent=title;number.textContent=value;row.append(number);return row
+}
+function log(){
+ const list=days.filter(d=>!$('exceptions').checked||d.status!=='Exact')
+ $('stats').textContent=days.filter(d=>!d.flags.length).length+' of '+days.length+' within tolerance · '+list.length+' rows shown'
+ $('body').replaceChildren()
+ for(const d of [...list].reverse()){
+  const tr=$('body').insertRow();tr.dataset.current=String(d===days[index])
+  for(const k of ['date','open','inflow','outflow','close','residual','status'])tr.insertCell().textContent=typeof d[k]==='number'?fmt(d[k]):d[k]
+ }
+}
+function inspect(i){
+ index=i
+ const d=days[i]
+ $('date').value=i
+ Array.from($('chart').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
+ $('day').textContent=d.date
+ $('roll').replaceChildren(...[['Opening balance',d.open],['+ Deposits',d.inflow],['− Withdrawals',d.outflow],
+  ['Calculated close',d.computed],['Published close',d.close],['Residual',d.residual]].map(([k,v])=>line(k,fmt(v))))
+ $('status').textContent=d.status;$('status').dataset.alert=String(Boolean(d.flags.length))
+ $('why').textContent=d.flags.length?d.flags.join(' · ')+'. Verify the source rows before drawing conclusions.':
+  d.residual?'The published close differs by $'+fmt(Math.abs(d.residual))+' million. The four rounded figures allow a difference of up to $2 million.':
+  'Opening cash plus deposits less withdrawals reproduces the reported close exactly at the published precision.'
+ $('bridge').replaceChildren(line('Deposits vs Table II',fmt(d.inflow-d.deposits)),line('Withdrawals vs Table II',fmt(d.outflow-d.withdrawals)),
+  line('Opening less previous close',d.carry==null?'No prior row':fmt(d.carry)))
+ log()
+}
+function show(rows,source,notice){
+ days=auditCash(rows);mode=source
+ $('notice').textContent=notice
+ const latest=days.at(-1).date
+ const dated=u=>u.replace('?sort=','?filter=record_date:lte:'+latest+'&sort=').replace('eq:null&sort=', 'eq:null,record_date:lte:'+latest+'&sort=')
+ $('one').href=dated(balancesUrl);$('two').href=dated(flowsUrl)
+ const peak=Math.max(1,...days.flatMap(d=>[d.inflow,d.outflow]))
+ $('chart').replaceChildren();$('date').replaceChildren()
+ days.forEach((d,i)=>{
+  const b=document.createElement('button')
+  b.title=d.date+' · '+fmt(d.inflow)+' in · '+fmt(d.outflow)+' out'
+  b.setAttribute('aria-label',b.title);b.onclick=()=>inspect(i)
+  for(const v of [d.inflow,d.outflow]){const bar=document.createElement('i');bar.style.height=100*v/peak+'%';b.append(bar)}
+  $('chart').append(b);$('date').add(new Option(d.date,i))
+ })
+ $('range').replaceChildren(...[days[0].date,'Peak '+fmt(peak),latest].map(t=>{const span=document.createElement('span');span.textContent=t;return span}))
+ inspect(days.length-1)
+}
+function replay(){
+ token++;$('refresh').disabled=false;show(snapshot,'snapshot','Saved Treasury statements · 2–30 December 2026')
+}
+async function refresh(){
+ const id=++token;$('refresh').disabled=true
+ $('notice').textContent='Checking both tables. Previous results remain visible.'
+ try{
+  const r=await fetch('/api/cash',{cache:'no-store',signal:AbortSignal.timeout(14000)})
+  if(!r.ok)throw Error()
+  const result=await r.json()
+  if(token===id)show(result.days,'latest','Latest available · through '+result.days.at(-1).date+' · checked '+new Date(result.checked).toISOString().slice(0,16).replace('T',' ')+' UTC')
+ }catch{if(token===id)$('notice').textContent='Refresh unavailable. Showing '+(mode==='snapshot'?'the saved December 2026 extract.':'previous results through '+days.at(-1).date+'.')}
+ finally{if(token===id)$('refresh').disabled=false}
+}
+$('date').onchange=e=>inspect(+e.target.value)
+$('exceptions').onchange=log;$('refresh').onclick=refresh;$('replay').onclick=replay
+$('export').onclick=()=>{
+ const csv=[['source',...labels],...days.map(d=>[mode,...labels.map(k=>d[k])])].map(r=>r.join(',')).join('\r\n')
+ const a=document.createElement('a');a.download='treasury-'+days.at(-1).date+'.csv'
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+replay()
+if(location.search!=='?replay')refresh()
+</script></body></html>
