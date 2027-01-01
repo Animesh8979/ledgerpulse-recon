@@ -2,6 +2,19 @@
 
 **[Open the settlement desk](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/)** · [Standalone demo](demo.html) · [Portfolio](https://animesh-shukla.dampchicory512.chatgpt.site/)
 
+### Resume a review without storing a bank statement
+
+Record a decision against a flagged order. Save up to 300 reviews, then reopen the same batch on another device. The restore step compares each order fingerprint and keeps existing decisions. Raw CSVs and control totals stay out of the account record. Only order IDs, review text, outcomes and fingerprints are saved. Avoid sensitive details in notes.
+
+Open [Saved work](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/#saved) on the hosted demo. Sign in with ChatGPT before starting. The public demo stays available to guests. Each signed-in visitor has one optional copy for this project. A stale edit from another tab cannot overwrite a newer save. You can download or delete your copy.
+
+The hosted application uses a [project-specific validator](workbench/checkpoint.mjs) and stores account-scoped data in D1. The local workbench runs without access to hosted identities or user records. To check a downloaded file offline, run the following commands from this repository. They check consistency, not authorship.
+
+```sh
+node --test tests/checkpoint.test.mjs
+node workbench/check-save.mjs ledgerpulse-save.json
+```
+
 ### What if an order is missing from every file?
 
 Delete the same transaction from all three exports. A row-by-row comparison can still balance. The [settlement desk](https://animesh-shukla.dampchicory512.chatgpt.site/ledgerpulse/#checks) lets you enter independent statement figures for each row count and gross amount, plus the expected and charged fees. Monetary comparisons use integer paise.
@@ -101,7 +114,7 @@ Each JSON row includes its transaction ID and the unexplained difference. This i
 
 ## Run the interactive case study
 
-An analyst at the fictional merchant Spice Route needs to trace missing deposits. Select a daily or monthly batch, inspect the order, capture and bank references, and export review decisions. The server generates linked examples. The same rules run locally for the three CSV templates. Imports and notes stay in memory until export or reload. Only positive INR transactions with order IDs are supported in this view. The separate Python pipeline covers unlinked payouts and refunds.
+An analyst at the fictional merchant Spice Route needs to trace missing deposits. Select a daily or monthly batch, inspect the order, capture and bank references, and export review decisions. The server generates linked examples. The same rules run locally for the three CSV templates. The standalone tool keeps imports and notes in memory until export or reload. On the hosted desk, you can also save a copy of your reviews. Only positive INR transactions with order IDs are supported in this view. The separate Python pipeline covers unlinked payouts and refunds.
 
 From the repository root with Node.js 20 or later, run
 
